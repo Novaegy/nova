@@ -141,6 +141,32 @@
   #greet.out .greet-wrap{animation:gOut .45s cubic-bezier(.5,0,.75,0) forwards;}
   @keyframes gOut{to{opacity:0;transform:scale(1.12);filter:blur(10px)}}
 
+  /* ---------------- Top bar (home) ---------------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:5;
+    background:var(--green);color:#fff;
+    padding:calc(env(safe-area-inset-top) + 12px) 20px 18px;
+    border-radius:0 0 24px 24px;
+    display:flex;align-items:center;gap:14px;
+    box-shadow:0 10px 26px rgba(13,107,69,.18);
+    transform:translateY(-120%);opacity:0;
+  }
+  .topbar.in{animation:barIn .75s cubic-bezier(.16,1,.3,1) forwards;}
+  @keyframes barIn{
+    from{transform:translateY(-120%);opacity:0;}
+    to{transform:translateY(0);opacity:1;}
+  }
+  .ring{position:relative;width:52px;height:52px;flex:0 0 52px;}
+  .ring svg{width:52px;height:52px;transform:rotate(-90deg);display:block;}
+  .ring circle{fill:none;stroke-width:4;}
+  .ring .track{stroke:rgba(255,255,255,.28);}
+  .ring .fill{stroke:#fff;stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:119.4;}
+  .ring-label{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:800;letter-spacing:.2px;
+  }
+  .bar-text{font-size:15px;font-weight:700;letter-spacing:.1px;line-height:1.3;}
+
   /* ---------------- Blank ---------------- */
   #blank{background:#fff;}
 
@@ -216,7 +242,18 @@
     </div>
   </section>
 
-  <section class="step" id="blank"></section>
+  <section class="step" id="blank">
+    <div class="topbar" id="topbar">
+      <div class="ring">
+        <svg viewBox="0 0 44 44">
+          <circle class="track" cx="22" cy="22" r="19"/>
+          <circle class="fill" cx="22" cy="22" r="19"/>
+        </svg>
+        <span class="ring-label">0%</span>
+      </div>
+      <div class="bar-text">Done 0 from 10 lessons</div>
+    </div>
+  </section>
 
 </div>
 
@@ -402,6 +439,12 @@ function show(id){
   steps.forEach(function(s){
     document.getElementById(s).classList.toggle('active', s === id);
   });
+  if (id === 'blank') {
+    var bar = document.getElementById('topbar');
+    bar.classList.remove('in');
+    void bar.offsetWidth;
+    bar.classList.add('in');
+  }
 }
 
 function bind(inputId, btnId, key, next){
