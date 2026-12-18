@@ -121,6 +121,26 @@
   .reset{margin-top:24px;background:none;border:0;color:#aab3ae;font-size:13px;
     font-family:inherit;text-decoration:underline;cursor:pointer;padding:8px;}
 
+  /* ---------------- Greeting ---------------- */
+  #greet{background:#fff;align-items:center;justify-content:center;text-align:center;}
+  .greet-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .greet-small{
+    font-size:15px;color:var(--muted);letter-spacing:.22em;text-transform:uppercase;
+    margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.34em;
+  }
+  .greet-name{
+    font-size:46px;font-weight:800;letter-spacing:-.6px;color:var(--ink);
+    margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.22em;line-height:1.1;
+  }
+  .greet-small span,.greet-name span{
+    display:inline-block;opacity:0;transform:translateY(30px) scale(.92);filter:blur(7px);
+  }
+  #greet.in .greet-small span{animation:gIn .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*45ms);}
+  #greet.in .greet-name span{animation:gIn .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*60ms + 180ms);}
+  @keyframes gIn{to{opacity:1;transform:none;filter:blur(0)}}
+  #greet.out .greet-wrap{animation:gOut .45s cubic-bezier(.5,0,.75,0) forwards;}
+  @keyframes gOut{to{opacity:0;transform:scale(1.12);filter:blur(10px)}}
+
   /* ---------------- Blank ---------------- */
   #blank{background:#fff;}
 
@@ -189,6 +209,13 @@
     </div>
   </section>
 
+  <section class="step" id="greet">
+    <div class="greet-wrap">
+      <p class="greet-small" id="greetSmall"></p>
+      <p class="greet-name" id="greetName"></p>
+    </div>
+  </section>
+
   <section class="step" id="blank"></section>
 
 </div>
@@ -226,7 +253,7 @@ var savedStudent = null;  // the saved record {name, age, code}
 var splashDone = false;
 var authReady  = false;
 var answers = { name:'', age:'' };
-var steps = ['q1','q2','done','code','blank'];
+var steps = ['q1','q2','done','code','greet','blank'];
 
 /* =========================================================
    SPLASH → 5 seconds, and wait for auth
@@ -254,9 +281,52 @@ function maybeStart(splash){
 }
 
 function route(){
-  if (savedStudent && savedStudent.code) { show('blank'); return; }
+  if (savedStudent && savedStudent.code) { showGreeting(savedStudent.name || ''); return; }
   show('q1');
   setTimeout(function(){ var el=document.getElementById('in-name'); if(el) el.focus(); }, 350);
+}
+
+/* greeting: good morning / afternoon / evening + the student's name */
+function greetingFor(d){
+  var h = d.getHours();
+  if (h >= 5 && h < 12) return 'Good morning';
+  if (h >= 12 && h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function fillWords(el, text, startIndex){
+  el.innerHTML = '';
+  var i = startIndex || 0;
+  text.split(/\s+/).filter(Boolean).forEach(function(w){
+    var span = document.createElement('span');
+    span.textContent = w;
+    span.style.setProperty('--i', i++);
+    el.appendChild(span);
+  });
+  return i;
+}
+
+function showGreeting(name){
+  var g = document.getElementById('greet');
+  var small = document.getElementById('greetSmall');
+  var big = document.getElementById('greetName');
+
+  var clean = (name || '').trim();
+  clean = clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'there';
+
+  var next = fillWords(small, greetingFor(new Date()), 0);
+  fillWords(big, clean, next);
+
+  show('greet');
+  g.classList.remove('in','out');
+  void g.offsetWidth;
+  g.classList.add('in');
+
+  setTimeout(function(){ g.classList.add('out'); }, 2000);
+  setTimeout(function(){
+    g.classList.remove('in','out');
+    show('blank');
+  }, 2520);
 }
 
 /* =========================================================
