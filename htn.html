@@ -167,6 +167,31 @@
   }
   .bar-text{font-size:15px;font-weight:700;letter-spacing:.1px;line-height:1.3;}
 
+  /* ---------------- Bottom nav ---------------- */
+  .navbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:6;
+    background:#fff;border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-around;
+    padding:12px 8px calc(env(safe-area-inset-bottom) + 12px);
+    transform:translateY(120%);opacity:0;
+  }
+  .navbar.in{animation:navIn .8s cubic-bezier(.16,1,.3,1) forwards;}
+  @keyframes navIn{from{transform:translateY(120%);opacity:0}to{transform:translateY(0);opacity:1}}
+  .nav-item{
+    display:flex;align-items:center;justify-content:center;
+    width:56px;height:40px;color:#aab3ae;background:none;border:0;padding:0;cursor:pointer;
+    opacity:0;transform:translateY(14px);
+  }
+  .navbar.in .nav-item{animation:itemIn .55s cubic-bezier(.16,1,.3,1) forwards;}
+  .navbar.in .nav-item:nth-child(1){animation-delay:.10s}
+  .navbar.in .nav-item:nth-child(2){animation-delay:.16s}
+  .navbar.in .nav-item:nth-child(3){animation-delay:.22s}
+  .navbar.in .nav-item:nth-child(4){animation-delay:.28s}
+  .navbar.in .nav-item:nth-child(5){animation-delay:.34s}
+  @keyframes itemIn{to{opacity:1;transform:none}}
+  .nav-item svg{width:25px;height:25px;display:block;}
+  .nav-item.active{color:var(--green);}
+
   /* ---------------- Blank ---------------- */
   #blank{background:#fff;}
 
@@ -243,6 +268,34 @@
   </section>
 
   <section class="step" id="blank">
+    <nav class="navbar" id="navbar">
+      <button class="nav-item" aria-label="Solutions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.2l2.4 2.4 4.8-5"/>
+        </svg>
+      </button>
+      <button class="nav-item" aria-label="Lessons">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.5 12h6"/><path d="M9.5 16h4"/>
+        </svg>
+      </button>
+      <button class="nav-item active" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.2 10.6 12 3.4l8.8 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5h4v5"/>
+        </svg>
+      </button>
+      <button class="nav-item" aria-label="Account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8.4" r="3.7"/><path d="M4.8 20.2c1.2-3.6 3.9-5.4 7.2-5.4s6 1.8 7.2 5.4"/>
+        </svg>
+      </button>
+      <button class="nav-item" aria-label="Exams">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5.2" y="4.6" width="13.6" height="15.8" rx="2.2"/><path d="M9 4.6V3.2h6v1.4"/><path d="M8.8 11h6.4"/><path d="M8.8 15h4.2"/>
+        </svg>
+      </button>
+    </nav>
+
     <div class="topbar" id="topbar">
       <div class="ring">
         <svg viewBox="0 0 44 44">
@@ -440,10 +493,12 @@ function show(id){
     document.getElementById(s).classList.toggle('active', s === id);
   });
   if (id === 'blank') {
-    var bar = document.getElementById('topbar');
-    bar.classList.remove('in');
-    void bar.offsetWidth;
-    bar.classList.add('in');
+    ['topbar','navbar'].forEach(function(k){
+      var el = document.getElementById(k);
+      el.classList.remove('in');
+      void el.offsetWidth;
+      el.classList.add('in');
+    });
   }
 }
 
