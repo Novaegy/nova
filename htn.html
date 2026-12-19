@@ -426,6 +426,32 @@
   .home-view.show .action:nth-child(1){animation-delay:.43s}
   .home-view.show .action:nth-child(2){animation-delay:.48s}
 
+  /* ---------------- Accessibility ---------------- */
+  .a11y-list{display:flex;flex-direction:column;gap:12px;}
+  .a11y-item{background:var(--cream);border:1px solid var(--line-soft);border-radius:18px;padding:14px 16px 13px;}
+  .a11y-top{display:flex;align-items:center;gap:12px;}
+  .a11y-ico{
+    width:36px;height:36px;flex:0 0 36px;border-radius:12px;background:#fff;color:var(--green);
+    border:1.5px solid rgba(13,107,69,.16);display:flex;align-items:center;justify-content:center;
+  }
+  .a11y-ico svg{width:19px;height:19px;}
+  .a11y-name{margin:0;font-size:15.5px;font-weight:700;color:var(--navy);}
+  .switch{
+    margin-right:auto;flex:0 0 auto;width:46px;height:27px;border-radius:99px;background:#e2e7e3;
+    position:relative;display:block;
+  }
+  .switch i{
+    position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(22,40,63,.22);
+  }
+  .a11y-chip{
+    margin-right:auto;flex:0 0 auto;height:28px;padding:0 13px;border-radius:99px;background:#fff;
+    border:1.5px solid rgba(13,107,69,.22);color:var(--green);font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;
+  }
+  .a11y-note{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);}
+  .a11y-foot{margin:20px 0 0;font-size:12px;line-height:1.65;color:var(--muted);text-align:center;}
+
   /* ---------------- Avatar sheet ---------------- */
   .sheet{
     position:absolute;inset:0;z-index:9;display:flex;align-items:flex-end;
@@ -658,11 +684,12 @@
           <span class="chev">&#8250;</span>
         </button>
 
-        <button class="row">
+        <button class="row" id="rowAccessibility">
           <span class="row-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.2" r="2.2"/><path d="M12 7.6v6"/><path d="M7.6 10.2h8.8"/><path d="M9 20.6l3-7 3 7"/></svg>
           </span>
           <span>Accessibility</span>
+          <span class="chev">&#8250;</span>
         </button>
 
         <button class="row">
@@ -730,6 +757,52 @@
         <p>في هتنجح، خصوصيتك أولوية لدينا. نحرص على حماية بياناتك الشخصية ونتائجك الدراسية ومحادثاتك، ونستخدمها فقط لتحسين تجربتك التعليمية وتطوير خدمات المنصة.</p>
         <p>لا نعرض بياناتك الشخصية للآخرين، ونسعى لتوفير بيئة تعليمية آمنة وموثوقة. يمكنك طلب تعديل بياناتك أو حذف حسابك وفقًا لسياسات المنصة.</p>
       </div>
+    </div>
+
+    <div class="subpage" id="pageAccessibility">
+      <div class="subpage-head">
+        <button class="back-btn" data-back="pageAccessibility" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>
+        </button>
+        <h2 class="subpage-title">Accessibility</h2>
+      </div>
+
+      <div class="a11y-list" dir="rtl">
+        <div class="a11y-item">
+          <div class="a11y-top">
+            <span class="a11y-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.4"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2"/></svg>
+            </span>
+            <span class="a11y-name">وضع تركيز</span>
+            <span class="switch" aria-hidden="true"><i></i></span>
+          </div>
+          <p class="a11y-note">الشاشة تفضل على الحاجة المهمة بس، والخط يبقى أكبر والباقي يخف.</p>
+        </div>
+
+        <div class="a11y-item">
+          <div class="a11y-top">
+            <span class="a11y-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 9.4h3.4L12 5.6v12.8L7.6 14.6H4.2z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+            </span>
+            <span class="a11y-name">اقرأ لي</span>
+            <span class="switch" aria-hidden="true"><i></i></span>
+          </div>
+          <p class="a11y-note">زرار صغير يقرا اللي على الشاشة بصوت الموبايل العربي. دوسة تقرا، ودوسة توقف.</p>
+        </div>
+
+        <div class="a11y-item">
+          <div class="a11y-top">
+            <span class="a11y-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9.2" y="2.8" width="5.6" height="10.4" rx="2.8"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v3.4"/></svg>
+            </span>
+            <span class="a11y-name">مايك ف شات</span>
+            <span class="a11y-chip">جرّب</span>
+          </div>
+          <p class="a11y-note">تتكلم بدل ما تكتب. المايك هتلاقيه جنب أي خانة كتابة في التطبيق.</p>
+        </div>
+      </div>
+
+      <p class="a11y-foot">هيتفعّلوا واحد واحد مع الأسئلة والشات.</p>
     </div>
 
     <!-- Avatar picker -->
@@ -1372,6 +1445,7 @@ document.getElementById('statPoints').addEventListener('click', function(){ open
 document.getElementById('statBadges').addEventListener('click', function(){ openPage('pageBadges'); });
 document.getElementById('statExams').addEventListener('click', function(){ openPage('pageExams'); });
 document.getElementById('rowPrivacy').addEventListener('click', function(){ openPage('pagePrivacy'); });
+document.getElementById('rowAccessibility').addEventListener('click', function(){ openPage('pageAccessibility'); });
 
 /* =========================================================
    SPLASH LIFE
