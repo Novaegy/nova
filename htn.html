@@ -970,6 +970,16 @@
           <span>قفل التطبيق</span>
           <span class="chev">&#8250;</span>
         </button>
+        <button class="row" id="rowUnpin" style="display:none">
+          <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5"/><path d="M9.6 13.4l4.8 4.8"/><path d="M14.4 13.4l-4.8 4.8"/></svg></span>
+          <span>إلغاء القفل</span>
+          <span class="chev">&#8250;</span>
+        </button>
+        <button class="row" id="rowEdit">
+          <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5h4l9-9-4-4-9 9z"/><path d="M14.5 6.5l4 4"/></svg></span>
+          <span>تغيير الاسم والسن</span>
+          <span class="chev">&#8250;</span>
+        </button>
         <button class="row" id="rowReport">
           <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 18.5h14"/></svg></span>
           <span>تنزيل بياناتك</span>
@@ -1022,6 +1032,15 @@
   <div class="cs-card">
     <div class="cs-code" id="csCode">&#8212;</div>
     <button class="cs-copy" id="csCopy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6.5V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15h1"/></svg></button>
+  </div>
+</div>
+
+<!-- edit name + age -->
+<div class="code-sheet" id="editSheet">
+  <div class="cs-card" dir="rtl">
+    <input id="editName" type="text" placeholder="الاسم" autocomplete="off" autocapitalize="words">
+    <input id="editAge" type="number" inputmode="numeric" placeholder="السن" min="6" max="99">
+    <button class="cs-copy" id="editSave" aria-label="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.4 4.4L19 7.4"/></svg></button>
   </div>
 </div>
 
@@ -1585,6 +1604,7 @@ function renderPage(id){
   else if (id === 'pageBadges') renderBadgesPage();
   else if (id === 'pageExams') renderExamsPage();
   else if (id === 'pageSettings') buildThemes();
+  else if (id === 'pageSecurity') refreshSecurityRows();
 }
 
 function openPage(id){
@@ -1882,7 +1902,7 @@ function finishPin(){
       return;
     }
     if (entered === pinState.first) {
-      savePin(entered).then(function(){ appUnlocked = true; closePin(); });
+      savePin(entered).then(function(){ appUnlocked = true; closePin(); refreshSecurityRows(); });
     } else {
       pinState.step = 1;
       pinState.first = '';
@@ -1897,7 +1917,7 @@ function finishPin(){
   hashPin(entered, rec.salt).then(function(h){
     if (h === rec.hash) {
       appUnlocked = true;
-      if (pinState.mode === 'disable') { clearPin(); closePin(); }
+      if (pinState.mode === 'disable') { clearPin(); closePin(); refreshSecurityRows(); }
       else { closePin(); route(); }
     } else {
       pinState.tries++;
@@ -1981,8 +2001,37 @@ function signOutAccount(){
   done();
 }
 
+function refreshSecurityRows(){
+  var r = document.getElementById('rowUnpin');
+  if (r) r.style.display = pinSet() ? 'flex' : 'none';
+}
 document.getElementById('rowPin').addEventListener('click', function(){
   openPin(pinSet() ? 'disable' : 'set');
+});
+document.getElementById('rowUnpin').addEventListener('click', function(){
+  if (pinSet()) openPin('disable');
+});
+document.getElementById('rowEdit').addEventListener('click', function(){
+  document.getElementById('editName').value = (savedStudent && savedStudent.name) ? savedStudent.name : '';
+  document.getElementById('editAge').value = (savedStudent && savedStudent.age) ? savedStudent.age : '';
+  document.getElementById('editSheet').classList.add('open');
+});
+document.getElementById('editSheet').addEventListener('click', function(e){
+  if (e.target === this) this.classList.remove('open');
+});
+document.getElementById('editSave').addEventListener('click', function(){
+  var name = document.getElementById('editName').value.trim();
+  var age = document.getElementById('editAge').value.trim();
+  if (!name || !age) return;
+  var n = parseInt(age, 10);
+  if (!n || n < 6 || n > 99) return;
+  savedStudent = savedStudent || {};
+  savedStudent.name = name;
+  savedStudent.age = String(n);
+  saveStudent(savedStudent);
+  refreshAccount();
+  refreshHome();
+  document.getElementById('editSheet').classList.remove('open');
 });
 document.getElementById('rowReport').addEventListener('click', openReport);
 document.getElementById('rowRegen').addEventListener('click', regenerateCode);
