@@ -269,7 +269,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 .bubble.typing{display:flex;align-items:center;gap:5px;padding:14px 16px}
 .bubble.typing i{width:6px;height:6px;border-radius:50%;background:#c9c9cf;display:block}
 .bubble.img{padding:4px;background:transparent;border:0;box-shadow:none}
-.bubble-img{display:block;max-width:210px;width:100%;height:auto;border-radius:14px}
+.bubble-img{display:block;width:auto;max-width:210px;max-height:280px;height:auto;border-radius:14px}
 .nova-src{display:inline-block;margin-top:6px;font-size:11.5px;line-height:1.4;color:inherit;opacity:.78;text-decoration:none;border-bottom:1px dotted currentColor}
 .nova-src:hover,.nova-src:focus-visible{opacity:1}
 
@@ -2519,6 +2519,7 @@ html[data-motion="off"] *::after{
       im.src = img;
       im.alt = "";
       b.appendChild(im);
+      im.addEventListener("load", function () { try { host.scrollTop = host.scrollHeight; } catch (e) {} });
     }
     if (text) {
       if (/[\u0600-\u06FF]/.test(text)) { b.setAttribute("dir", "rtl"); }
@@ -2776,7 +2777,7 @@ html[data-motion="off"] *::after{
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       /* كلام المستخدم وكلام Nova مايتترجمش أبدًا */
-      if (el.closest && el.closest("#messages,.pc-body,.bubble,.pc-b")) { continue; }
+      if (el.closest && el.closest(".bubble,.pc-b")) { continue; }
       for (var j = 0; j < el.childNodes.length; j++) {
         var n = el.childNodes[j];
         if (n.nodeType === 3) {
