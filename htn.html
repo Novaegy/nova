@@ -19,6 +19,8 @@
     --accent-rgb:13,107,69;
     --panel:var(--green);
     --on-accent:#ffffff;
+    --topbar:var(--green);
+    --topbar-ink:#ffffff;
     --tile-ink:#5f6b63;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -206,7 +208,7 @@
   /* ---------------- Top bar (home) ---------------- */
   .topbar{
     position:fixed;top:0;left:0;right:0;z-index:5;
-    background:var(--panel);color:var(--on-accent);
+    background:var(--topbar);color:var(--topbar-ink);
     padding:calc(env(safe-area-inset-top) + 12px) 20px 18px;
     border-radius:0 0 24px 24px;
     display:flex;align-items:center;gap:14px;
@@ -511,7 +513,7 @@
 
   .toast{
     position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
-    background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:99px;
+    background:var(--ink);color:var(--white);font-size:13px;padding:10px 16px;border-radius:99px;
     opacity:0;transition:opacity .25s ease,transform .25s ease;z-index:200;pointer-events:none;
   }
   .toast.show{opacity:.92;transform:translate(-50%,0);}
@@ -1492,7 +1494,7 @@ document.getElementById('rowSettings').addEventListener('click', function(){ ope
    ========================================================= */
 var THEMES = [
   {id:'v1', name:'1', img:'themes/v1.png', palette:{'--white':'#f7f8fb','--cream':'#ffffff','--navy':'#14243c','--ink':'#101a28','--muted':'#767f8c','--green':'#1b4e9b','--green-soft':'#e8eef9','--line':'#e6e9f0','--line-soft':'#eef1f6','--panel':'#1b4e9b','--on-accent':'#ffffff','--tile-ink':'#6b7385','--accent-rgb':'27,78,155'}},
-  {id:'v2', name:'2', img:'themes/v2.png', palette:{'--white':'#0b0d12','--cream':'#1b2029','--navy':'#f4efe3','--ink':'#ece7dc','--muted':'#98a0ad','--green':'#d9be84','--green-soft':'#232833','--line':'#262c37','--line-soft':'#1f242e','--panel':'#14171f','--on-accent':'#14171f','--tile-ink':'#a8b0bd','--accent-rgb':'217,190,132'}},
+  {id:'v2', name:'2', img:'themes/v2.png', palette:{'--white':'#0b0d12','--cream':'#1b2029','--navy':'#f4efe3','--ink':'#ece7dc','--muted':'#98a0ad','--green':'#d9be84','--green-soft':'#232833','--line':'#262c37','--line-soft':'#1f242e','--panel':'#14171f','--on-accent':'#14171f','--tile-ink':'#a8b0bd','--accent-rgb':'217,190,132','--topbar':'#1b2029','--topbar-ink':'#f4efe3'}},
   {id:'v3', name:'3', img:'themes/v3.png', palette:{'--white':'#ffffff','--cream':'#fbf7ee','--navy':'#16283f','--ink':'#0f1512','--muted':'#7c8781','--green':'#0d6b45','--green-soft':'#eaf5ef','--line':'#e6ebe8','--line-soft':'#efe6d5','--panel':'#0d6b45','--on-accent':'#ffffff','--tile-ink':'#5f6b63','--accent-rgb':'13,107,69'}},
   {id:'v4', name:'4', img:'themes/v4.png', palette:{'--white':'#fbfaf7','--cream':'#ffffff','--navy':'#221f1d','--ink':'#141210','--muted':'#7b7570','--green':'#e4572e','--green-soft':'#fbe9e3','--line':'#ece9e3','--line-soft':'#f2efe9','--panel':'#e4572e','--on-accent':'#ffffff','--tile-ink':'#6b6660','--accent-rgb':'228,87,46'}},
   {id:'v5', name:'5', img:'themes/v5.png', palette:{'--white':'#f6f5ff','--cream':'#ffffff','--navy':'#191634','--ink':'#141130','--muted':'#7a7691','--green':'#5f4be9','--green-soft':'#e9e6ff','--line':'#e7e5f5','--line-soft':'#efedfa','--panel':'#5f4be9','--on-accent':'#ffffff','--tile-ink':'#6f6b85','--accent-rgb':'95,75,233'}}
