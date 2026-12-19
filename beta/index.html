@@ -3887,6 +3887,37 @@ html[data-motion="off"] *::after{
   };
 })();
 </script>
+<script>
+/* ============================================================
+   keys-loader.js — المفتاح بيتحمّل من الشبكة، ومفيش نسخة قديمة تتستخدم
+   ============================================================ */
+(function () {
+  "use strict";
+
+  /* بيعيد تحميل keys.js بنسخة جديدة (cache buster) وبيرجع true لو المفتاح وصل */
+  window.__novaLoadKeys = function (tag) {
+    return new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = "keys.js?t=" + encodeURIComponent(tag || String(Date.now()));
+      s.async = true;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+  };
+
+  /* المفتاح اللي في الصفحة ممكن يكون قديم أو فاضي: نجيب نسخة جديدة قبل أي رسالة */
+  window.__novaFreshKey = function () {
+    var now = function () {
+      return (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
+    };
+    if (now()) { return Promise.resolve(now()); }
+    return window.__novaLoadKeys("boot-" + Date.now())
+      .then(function () { return now(); })
+      .catch(function () { return now(); });
+  };
+})();
+</script>
 <script src="keys.js"></script>
 <script>
 /* ============================================================
@@ -3895,8 +3926,10 @@ html[data-motion="off"] *::after{
 (function () {
   "use strict";
 
-  /* المفتاح جاي من keys.js */
-  var KEY   = (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
+  /* المفتاح جاي من keys.js، وبيتقرا وقت الحاجة عشان مفيش نسخة قديمة تتحسب */
+  function KEY() {
+    return (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
+  }
   var SEARCH_KEY = (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
   var MODEL = "openai/gpt-oss-120b";
   var API   = "https://api.groq.com/openai/v1/chat/completions";
@@ -4368,7 +4401,7 @@ html[data-motion="off"] *::after{
   function askBrain(messages, maxTokens) {
     return postJSON(API, {
       "Content-Type": "application/json",
-      "Authorization": "Bearer " + KEY
+      "Authorization": "Bearer " + KEY()
     }, {
       model: MODEL,
       messages: messages,
@@ -4520,14 +4553,28 @@ html[data-motion="off"] *::after{
   window.onNovaSend = function (text) {
     var t = String(text || "").trim();
     if (!t) { return; }
-    if (!KEY) { addNova(errLine()); return; }
-    reply(t);
+
+    function go() {
+      if (KEY()) { reply(t); return; }
+      addNova(errLine());
+    }
+
+    if (KEY()) { go(); return; }
+
+    /* مفيش مفتاح: نجيب keys.js من الشبكة مرة قبل ما نقول إن فيه مشكلة */
+    var load = (typeof window.__novaFreshKey === "function")
+      ? window.__novaFreshKey()
+      : Promise.resolve("");
+    load.then(go, go);
   };
 
   window.NovaBrain = {
     model: MODEL,
-    ready: function () { return !!KEY; },
-    history: function () { return history.slice(); }
+    ready: function () { return !!KEY(); },
+    history: function () { return history.slice(); },
+    refreshKey: function () {
+      return (typeof window.__novaFreshKey === "function") ? window.__novaFreshKey() : Promise.resolve(KEY());
+    }
   };
 })();
 </script>
