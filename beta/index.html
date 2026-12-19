@@ -913,8 +913,49 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
   font-size:12.5px;color:#e6e6ea;text-align:center;opacity:0;visibility:hidden;
   transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s}
 .acc-toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+/* ===== a11y ===== */
+.st-seg4{grid-template-columns:repeat(4,1fr);gap:6px}
+.st-seg4 button{padding:11px 0;font-size:13.5px}
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after{
+  animation-duration:.001ms!important;
+  animation-iteration-count:1!important;
+  animation-delay:0ms!important;
+  transition-duration:.001ms!important;
+  transition-delay:0ms!important;
+  scroll-behavior:auto!important;
+}
+.mic.listening{
+  color:#fff;
+  border:1px solid rgba(var(--accent-rgb),.62);
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.34),rgba(var(--accent-rgb),.12));
+  box-shadow:0 0 0 4px rgba(var(--accent-rgb),.14);
+}
+.nv-toast{
+  position:fixed;left:50%;bottom:calc(96px + var(--safe-b));z-index:80;
+  transform:translate(-50%,14px);max-width:80%;
+  padding:11px 16px;border-radius:999px;
+  background:rgba(28,28,33,.97);border:1px solid rgba(255,255,255,.14);
+  font-size:13px;line-height:1.45;color:#eaeaef;text-align:center;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s;
+}
+.nv-toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* a11y-boot.js — puts the saved accessibility state on <html> before first paint */
+(function () {
+  try {
+    var fs = localStorage.getItem("nova.a11y.fs");
+    if (fs) { document.documentElement.setAttribute("data-fs", fs); }
+    if (localStorage.getItem("nova.a11y.motion") === "1") {
+      document.documentElement.setAttribute("data-motion", "off");
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 
@@ -1254,6 +1295,27 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
           <button data-lang="ar" data-press>العربية</button>
           <button data-lang="en" data-press>English</button>
         </div></div>
+      </div>
+
+      <div class="st-sec">
+        <p class="st-lbl">Accessibility</p>
+        <div class="st-card">
+          <div class="st-row"><span class="st-t">Font size</span></div>
+          <div class="st-seg st-seg4" id="a11ySize">
+            <button data-fs="s" data-press>Small</button>
+            <button data-fs="m" data-press>Normal</button>
+            <button data-fs="l" data-press>Large</button>
+            <button data-fs="xl" data-press>Largest</button>
+          </div>
+          <div class="st-row">
+            <span class="st-t">Reduced motion</span>
+            <button class="sw" id="a11yMotion" aria-label="Reduced motion"><i></i></button>
+          </div>
+          <div class="st-row">
+            <span class="st-t">Read aloud</span>
+            <button class="sw" id="a11ySpeak" aria-label="Read aloud"><i></i></button>
+          </div>
+        </div>
       </div>
 
       <div class="st-sec">
@@ -1981,6 +2043,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
     saveProject(pr);
     renderPC();
     renderProjects();
+    if (who !== "me" && typeof window.NovaSpeak === "function") { window.NovaSpeak(text); }
   }
 
   function sendPC() {
@@ -2291,7 +2354,10 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 (function () {
   "use strict";
 
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function reduceOn() {
+    if (window.NovaA11y && window.NovaA11y.motionOff && window.NovaA11y.motionOff()) { return true; }
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
 
   /* ---------- greeting by time of day ---------- */
   function greeting() {
@@ -2321,7 +2387,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 
   /* ---------- sparkle breathing ---------- */
   function breathe() {
-    if (reduce) return;
+    if (reduceOn()) return;
     var sparks = document.querySelectorAll(".spark svg, .greet-spark svg");
     sparks.forEach(function (svg, i) {
       svg.animate(
@@ -2361,7 +2427,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
     row.appendChild(b);
     host.appendChild(row);
 
-    if (!reduce) {
+    if (!reduceOn()) {
       row.style.transition = "none";
       row.style.transform = "translateY(20px) scale(.90)";
       row.style.opacity = "0";
@@ -2392,7 +2458,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 
     var dots = row.querySelectorAll("i");
     dots.forEach(function (d, i) {
-      if (reduce) return;
+      if (reduceOn()) return;
       d.animate(
         [
           { opacity: .25, transform: "translateY(0)" },
@@ -2408,7 +2474,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 
   /* ---------- drawer entrance ---------- */
   function drawerIn() {
-    if (reduce) return;
+    if (reduceOn()) return;
     var rows = document.querySelectorAll(
       ".drawer-head, .drawer-rule, .nav-row, .drawer-active, .drawer-new, .drawer-chats li, .drawer-foot"
     );
@@ -2533,7 +2599,15 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
     ["Cancel", "إلغاء"],
     ["Photos", "الصور"],
     ["Conversations", "المحادثات"],
-    ["Settings & theme", "الإعدادات والشكل"]
+    ["Settings & theme", "الإعدادات والشكل"],
+    ["Accessibility", "إمكانية الوصول"],
+    ["Font size", "حجم الخط"],
+    ["Reduced motion", "تقليل الحركة"],
+    ["Read aloud", "اقرأ لي"],
+    ["Small", "صغير"],
+    ["Normal", "عادي"],
+    ["Large", "كبير"],
+    ["Largest", "كبير جدًا"]
   ];
   var PRE_EN2AR = [
     ["Good morning, ", "صباح الخير، "],
@@ -3552,6 +3626,330 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
   if (location.hash === "#account") { setTimeout(open, 60); }
 
   window.NovaAccount = { open: open, close: close, signedIn: signedIn };
+})();
+</script>
+<script>
+/* ============================================================
+   a11y.js — font size, reduced motion, read aloud, voice input
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+
+  function isAr() {
+    try {
+      if (window.NovaSettings && window.NovaSettings.lang) { return window.NovaSettings.lang() === "ar"; }
+      return (localStorage.getItem("nova.lang") || "ar") === "ar";
+    } catch (e) { return true; }
+  }
+  function T(ar, en) { return isAr() ? ar : en; }
+  function get(k, d) {
+    try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; }
+  }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- toast ---------- */
+  var toastEl = null, toastT = 0;
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "nv-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 3800);
+  }
+
+  /* ---------- font size: scale every px font-size rule ---------- */
+  var SCALES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
+  var fsStyle = null;
+
+  function walkRules(rules, scale) {
+    var out = [];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (r.selectorText && r.style && r.style.fontSize) {
+        var m = /^([\d.]+)px$/.exec(r.style.fontSize);
+        if (m) {
+          var sels = r.selectorText.split(",");
+          var keep = [];
+          for (var j = 0; j < sels.length; j++) {
+            var s = sels[j].trim();
+            if (!s) { continue; }
+            if (s === "html" || s === ":root" || s === "body" || s === "*") { continue; }
+            if (/^html\b/.test(s) || /^body\b/.test(s)) { continue; }
+            keep.push('html[data-fs] ' + s);
+          }
+          if (keep.length) {
+            out.push(keep.join(",") + "{font-size:" + (parseFloat(m[1]) * scale).toFixed(2) + "px}");
+          }
+        }
+      } else if (r.cssRules && r.cssRules.length) {
+        var inner = walkRules(r.cssRules, scale);
+        if (inner) {
+          if (r.media) { out.push("@media " + r.media.mediaText + "{" + inner + "}"); }
+          else if (r.conditionText) { out.push("@supports " + r.conditionText + "{" + inner + "}"); }
+        }
+      }
+    }
+    return out.join("\n");
+  }
+
+  function buildSheet(scale) {
+    var out = [];
+    var sheets = document.styleSheets;
+    for (var i = 0; i < sheets.length; i++) {
+      if (sheets[i].ownerNode && sheets[i].ownerNode.id === "novaFs") { continue; }
+      var rules = null;
+      try { rules = sheets[i].cssRules; } catch (e) { rules = null; }
+      if (!rules || !rules.length) { continue; }
+      var chunk = walkRules(rules, scale);
+      if (chunk) { out.push(chunk); }
+    }
+    return out.join("\n");
+  }
+
+  function paintFsSeg(key) {
+    var seg = document.getElementById("a11ySize");
+    if (!seg) { return; }
+    var bs = seg.querySelectorAll("button[data-fs]");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle("on", bs[i].getAttribute("data-fs") === key);
+    }
+  }
+
+  function applyFs(key) {
+    var scale = SCALES[key] || 1;
+    root.setAttribute("data-fs", key);
+    if (!fsStyle) {
+      fsStyle = document.createElement("style");
+      fsStyle.id = "novaFs";
+      document.head.appendChild(fsStyle);
+    }
+    try {
+      fsStyle.textContent = (scale === 1) ? "" : buildSheet(scale);
+    } catch (e) { fsStyle.textContent = ""; }
+    paintFsSeg(key);
+  }
+
+  /* ---------- reduced motion ---------- */
+  var motionOff = get("nova.a11y.motion", "0") === "1";
+
+  function applyMotion() {
+    if (motionOff) { root.setAttribute("data-motion", "off"); }
+    else { root.removeAttribute("data-motion"); }
+    var sw = document.getElementById("a11yMotion");
+    if (sw) {
+      sw.classList.toggle("on", motionOff);
+      sw.setAttribute("aria-pressed", motionOff ? "true" : "false");
+    }
+    if (motionOff) {
+      try { document.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {}
+    }
+  }
+
+  /* ---------- read aloud ---------- */
+  var synth = window.speechSynthesis || null;
+  var speakOn = get("nova.a11y.speak", "1") !== "0";
+  var noVoiceWarned = false;
+
+  function voices() {
+    if (!synth) { return []; }
+    try { return synth.getVoices() || []; } catch (e) { return []; }
+  }
+
+  function arVoice() {
+    var vs = voices();
+    for (var i = 0; i < vs.length; i++) {
+      if (((vs[i].lang || "").toLowerCase()).indexOf("ar") === 0) { return vs[i]; }
+    }
+    return null;
+  }
+
+  function plain(t) {
+    return String(t)
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*_`#>~]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function noVoice() {
+    if (noVoiceWarned) { return; }
+    noVoiceWarned = true;
+    toast(T("\u0645\u0641\u064a\u0634 \u0635\u0648\u062a \u0639\u0631\u0628\u064a \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644\u060c \u0641\u0645\u0634 \u0647\u0642\u062f\u0631 \u0627\u0642\u0631\u0627 \u0639\u0631\u0628\u064a \u0628\u0635\u0648\u062a.",
+          "There's no Arabic voice on this phone, so I can't read Arabic aloud."));
+  }
+
+  function say(t) {
+    var v = arVoice();
+    if (!v) { noVoice(); return; }
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = v.lang || "ar-EG";
+    try { u.voice = v; } catch (e) {}
+    u.rate = 1;
+    try { synth.cancel(); synth.speak(u); } catch (e) {}
+  }
+
+  function speak(text) {
+    if (!speakOn) { return; }
+    var t = plain(text);
+    if (!t) { return; }
+    if (!synth) {
+      toast(T("\u0627\u0644\u0642\u0631\u0627\u0621\u0629 \u0628\u0635\u0648\u062a \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u062f\u0647.",
+            "Reading aloud isn't available on this phone."));
+      return;
+    }
+    /* on Android the voice list can still be empty on the first call */
+    if (!voices().length) {
+      var done = false;
+      var once = function () {
+        if (done) { return; }
+        done = true;
+        try { synth.onvoiceschanged = null; } catch (e) {}
+        say(t);
+      };
+      try { synth.onvoiceschanged = once; } catch (e) {}
+      setTimeout(once, 800);
+      return;
+    }
+    say(t);
+  }
+
+  function hookBubbles() {
+    var A = window.NovaAnim;
+    if (!A || !A.appendBubble || A.__a11y) { return; }
+    var orig = A.appendBubble;
+    A.appendBubble = function (host, who, text) {
+      var row = orig.apply(this, arguments);
+      if (who !== "me") { speak(text); }
+      return row;
+    };
+    A.__a11y = true;
+  }
+
+  /* ---------- voice input ---------- */
+  var micBtn = document.getElementById("micBtn");
+  var input  = document.getElementById("input");
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, listening = false;
+
+  function micPaint(on) {
+    if (!micBtn) { return; }
+    micBtn.classList.toggle("listening", on);
+    micBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function micError(code) {
+    if (code === "not-allowed" || code === "service-not-allowed") {
+      toast(T("\u0625\u0630\u0646 \u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0642\u0641\u0648\u0644. \u0627\u0633\u0645\u062d \u0628\u064a\u0647 \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0648\u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+              "Microphone permission is off. Allow it in the browser and try again."));
+    } else if (code === "no-speech") {
+      toast(T("\u0645\u0633\u0645\u0639\u062a\u0634 \u062d\u0627\u062c\u0629\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+              "I didn't hear anything. Try again."));
+    } else if (code === "audio-capture") {
+      toast(T("\u0645\u0634 \u0644\u0627\u0642\u064a \u0645\u0627\u064a\u0643 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632.",
+              "No microphone found on this device."));
+    } else if (code === "network") {
+      toast(T("\u0627\u0644\u0646\u062a \u0648\u0642\u0639 \u0641 \u0627\u0644\u0646\u0635\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+              "The connection dropped. Try again."));
+    } else {
+      toast(T("\u0627\u0644\u0635\u0648\u062a \u0645\u0634 \u0634\u063a\u0627\u0644 \u062f\u0644\u0648\u0642\u062a\u064a\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+              "Voice isn't working right now. Try again."));
+    }
+  }
+
+  function stopListening() {
+    listening = false;
+    micPaint(false);
+    if (rec) { try { rec.stop(); } catch (e) {} }
+  }
+
+  function startListening() {
+    if (!SR) {
+      toast(T("\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0634 \u0645\u062a\u0627\u062d \u0641\u064a \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u062f\u0647.",
+              "Voice input isn't available in this browser."));
+      return;
+    }
+    if (listening) { stopListening(); return; }
+    if (!rec) {
+      rec = new SR();
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onstart = function () { listening = true; micPaint(true); };
+      rec.onresult = function (e) {
+        var txt = "";
+        for (var i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript; }
+        if (input) {
+          input.value = txt.replace(/\s+/g, " ").trim();
+          try { input.dispatchEvent(new Event("input", { bubbles: true })); } catch (er) {}
+        }
+      };
+      rec.onerror = function (e) { micError(e && e.error ? e.error : ""); };
+      rec.onend = function () { listening = false; micPaint(false); };
+    }
+    rec.lang = isAr() ? "ar-EG" : "en-US";
+    try { if (synth) { synth.cancel(); } } catch (e) {}
+    try { rec.start(); } catch (e) { micError("start"); }
+  }
+
+  if (micBtn) { micBtn.addEventListener("click", startListening); }
+
+  /* ---------- settings wiring ---------- */
+  function init() {
+    var seg   = document.getElementById("a11ySize");
+    var swMo  = document.getElementById("a11yMotion");
+    var swSp  = document.getElementById("a11ySpeak");
+
+    applyFs(get("nova.a11y.fs", "m"));
+    applyMotion();
+    if (swSp) {
+      swSp.classList.toggle("on", speakOn);
+      swSp.setAttribute("aria-pressed", speakOn ? "true" : "false");
+    }
+
+    if (seg) {
+      seg.addEventListener("click", function (e) {
+        var b = e.target.closest ? e.target.closest("button[data-fs]") : null;
+        if (!b) { return; }
+        var k = b.getAttribute("data-fs");
+        set("nova.a11y.fs", k);
+        applyFs(k);
+      });
+    }
+    if (swMo) {
+      swMo.addEventListener("click", function () {
+        motionOff = !motionOff;
+        set("nova.a11y.motion", motionOff ? "1" : "0");
+        applyMotion();
+      });
+    }
+    if (swSp) {
+      swSp.addEventListener("click", function () {
+        speakOn = !speakOn;
+        set("nova.a11y.speak", speakOn ? "1" : "0");
+        swSp.classList.toggle("on", speakOn);
+        swSp.setAttribute("aria-pressed", speakOn ? "true" : "false");
+        if (!speakOn && synth) { try { synth.cancel(); } catch (e) {} }
+      });
+    }
+    hookBubbles();
+    try { if (synth) { synth.getVoices(); } } catch (e) {}
+  }
+
+  init();
+
+  window.NovaSpeak = speak;
+  window.NovaA11y = {
+    motionOff: function () { return motionOff; },
+    speak: speak,
+    fs: function () { return root.getAttribute("data-fs") || "m"; }
+  };
 })();
 </script>
 </body>
