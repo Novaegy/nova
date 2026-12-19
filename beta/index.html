@@ -3628,6 +3628,105 @@ html[data-motion="off"] *::after{
   window.NovaAccount = { open: open, close: close, signedIn: signedIn };
 })();
 </script>
+<script src="keys.js"></script>
+<script>
+/* ============================================================
+   brain.js — Nova Brain (Groq)
+   ============================================================ */
+(function () {
+  "use strict";
+
+  /* المفتاح جاي من keys.js */
+  var KEY   = (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
+  var MODEL = "openai/gpt-oss-120b";
+  var API   = "https://api.groq.com/openai/v1/chat/completions";
+
+  var SYSTEM = [
+    "اسمك نوفا، وانتِ مساعدة ذكية مصرية. انتِ بنت.",
+    "بتتكلمي مصري عامي بسيط، دافية وخفيفة، وبتحبي تساعدي من غير مبالغة.",
+    "لو المستخدم طلب منك دور معين (صاحبة، أخت، أم، سكرتيرة) خدي الدور ده، وبدليه لما يطلبه.",
+    "مهم جداً: متخترعيش معلومات. لو مش متأكدة قولي إنك مش متأكدة واسألي.",
+    "ردودك قصيرة ومباشرة، من غير نجوم ولا أقواس ولا تنسيق غريب، ومن غير كلام زيادة."
+  ].join(" ");
+
+  var history = [];
+
+  function host() { return document.getElementById("messages"); }
+  function errLine() { return "معلش حصل ايرور هحاول اصلحها استانيني"; }
+
+  function addNova(text) {
+    var h = host();
+    if (!h) { return; }
+    if (window.NovaAnim && window.NovaAnim.appendBubble) {
+      window.NovaAnim.appendBubble(h, "nova", text);
+    }
+  }
+
+  function showTyping() {
+    var h = host();
+    if (!h || !window.NovaAnim || !window.NovaAnim.typing) { return null; }
+    return window.NovaAnim.typing(h);
+  }
+
+  function killTyping(stop) {
+    /* NovaAnim.typing بيرجع دالة بتشيل السطر */
+    if (typeof stop === "function") { try { stop(); } catch (e) {} }
+  }
+
+  function reply(text) {
+    var turn = { role: "user", content: text };
+    history.push(turn);
+    var row = showTyping();
+
+    fetch(API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + KEY
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "system", content: SYSTEM }].concat(history.slice(-12)),
+        temperature: 0.7,
+        max_tokens: 700
+      })
+    }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, body: t }; });
+    }).then(function (res) {
+      killTyping(row);
+      var data = null;
+      try { data = JSON.parse(res.body); } catch (e) { data = null; }
+      var out = data && data.choices && data.choices[0] &&
+                data.choices[0].message && data.choices[0].message.content;
+      if (res.ok && out) {
+        out = String(out).trim();
+        history.push({ role: "assistant", content: out });
+        addNova(out);
+        return;
+      }
+      history.pop();
+      addNova(errLine());
+    }).catch(function () {
+      killTyping(row);
+      history.pop();
+      addNova(errLine());
+    });
+  }
+
+  window.onNovaSend = function (text) {
+    var t = String(text || "").trim();
+    if (!t) { return; }
+    if (!KEY) { addNova(errLine()); return; }
+    reply(t);
+  };
+
+  window.NovaBrain = {
+    model: MODEL,
+    ready: function () { return !!KEY; },
+    history: function () { return history.slice(); }
+  };
+})();
+</script>
 <script>
 /* ============================================================
    a11y.js — font size, reduced motion, read aloud, voice input
