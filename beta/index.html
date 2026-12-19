@@ -1128,12 +1128,7 @@ html[data-motion="off"] *::after{
       <span>New chat</span>
     </button>
 
-    <ul class="drawer-chats">
-      <li><button class="active" data-press>تحسين تصميم الصورة</button></li>
-      <li><button data-press>ملاعمة ماكينة أولسن مارك</button></li>
-      <li><button data-press>أعراض نزيف المعدة</button></li>
-      <li><button data-press>شرح خطأ اللعبة المجزأة</button></li>
-    </ul>
+    <ul class="drawer-chats" id="chatList"></ul>
 
     <div class="drawer-foot">
       <button class="settings-pill" data-press>
@@ -3742,6 +3737,154 @@ html[data-motion="off"] *::after{
   window.NovaAccount = { open: open, close: close, signedIn: signedIn };
 })();
 </script>
+<script>
+/* ============================================================
+   chats.js — المحادثات بتتحفظ على الجهاز
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var K  = "nova.chats";
+  var KC = "nova.chat.current";
+  var host = document.getElementById("messages");
+
+  function read() {
+    try {
+      var a = JSON.parse(localStorage.getItem(K) || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function write(a) { try { localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} }
+  function getCur() { try { return localStorage.getItem(KC) || ""; } catch (e) { return ""; } }
+  function setCur(id) { try { localStorage.setItem(KC, id); } catch (e) {} }
+  function uid() { return "c" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+
+  function find(id) {
+    var a = read();
+    for (var i = 0; i < a.length; i++) { if (a[i].id === id) { return a[i]; } }
+    return null;
+  }
+
+  function create() {
+    var c = { id: uid(), title: "", ts: Date.now(), msgs: [] };
+    var a = read();
+    a.unshift(c);
+    write(a);
+    setCur(c.id);
+    return c;
+  }
+
+  function current() {
+    var id = getCur();
+    var c = id ? find(id) : null;
+    return c || create();
+  }
+
+  function save(c) {
+    var a = read(), found = false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id === c.id) { a[i] = c; found = true; break; }
+    }
+    if (!found) { a.unshift(c); }
+    write(a);
+  }
+
+  function push(who, text) {
+    if (!text) { return; }
+    var c = current();
+    c.msgs.push({ who: who, text: String(text), ts: Date.now() });
+    c.ts = Date.now();
+    if (!c.title && who === "me") {
+      var t = String(text).replace(/\s+/g, " ").trim();
+      c.title = t.length > 42 ? t.slice(0, 42) + "…" : t;
+    }
+    save(c);
+    paintList();
+  }
+
+  function context(limit) {
+    var c = current();
+    var msgs = c.msgs.slice(-(limit || 12));
+    var out = [];
+    for (var i = 0; i < msgs.length; i++) {
+      out.push({ role: msgs[i].who === "me" ? "user" : "assistant", content: msgs[i].text });
+    }
+    return out;
+  }
+
+  function paintList() {
+    var ul = document.getElementById("chatList");
+    if (!ul) { return; }
+    var a = read().slice().sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
+    var id = getCur();
+    ul.innerHTML = "";
+    for (var i = 0; i < a.length; i++) {
+      if (!a[i].msgs || !a[i].msgs.length) { continue; }
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      if (a[i].id === id) { b.className = "active"; }
+      b.textContent = a[i].title || "محادثة";
+      (function (cid) {
+        b.addEventListener("click", function () {
+          setCur(cid);
+          location.reload();
+        });
+      })(a[i].id);
+      li.appendChild(b);
+      ul.appendChild(li);
+    }
+  }
+
+  function restore() {
+    var c = current();
+    if (!host || !c.msgs.length) { return; }
+    var greet = document.getElementById("greet");
+    if (greet && greet.parentNode) { greet.parentNode.removeChild(greet); }
+    var bg = document.querySelector(".bg");
+    if (bg) { bg.classList.add("dim"); }
+    var stage = document.getElementById("stage");
+    if (stage) { stage.classList.add("chatting"); }
+    var add = (window.NovaAnim && window.NovaAnim.appendBubble) ? window.NovaAnim.appendBubble : null;
+    if (!add) { return; }
+    for (var i = 0; i < c.msgs.length; i++) {
+      add(host, c.msgs[i].who, c.msgs[i].text);
+    }
+    host.scrollTop = host.scrollHeight;
+  }
+
+  function hook() {
+    var A = window.NovaAnim;
+    if (!A || !A.appendBubble || A.__chats) { return; }
+    var orig = A.appendBubble;
+    A.appendBubble = function (h, who, text) {
+      var row = orig.apply(this, arguments);
+      try { push(who, text); } catch (e) {}
+      return row;
+    };
+    A.__chats = true;
+  }
+
+  restore();
+  hook();
+  paintList();
+
+  var newBtn = document.querySelector(".drawer-new");
+  if (newBtn) {
+    newBtn.addEventListener("click", function () {
+      create();
+      location.reload();
+    });
+  }
+
+  window.NovaChats = {
+    current: current,
+    list: read,
+    create: create,
+    context: context,
+    paintList: paintList
+  };
+})();
+</script>
 <script src="keys.js"></script>
 <script>
 /* ============================================================
@@ -3765,6 +3908,9 @@ html[data-motion="off"] *::after{
   ].join(" ");
 
   var history = [];
+  try {
+    if (window.NovaChats && window.NovaChats.context) { history = window.NovaChats.context(12); }
+  } catch (e) {}
 
   function host() { return document.getElementById("messages"); }
   function errLine() { return "معلش حصل ايرور هحاول اصلحها استانيني"; }
