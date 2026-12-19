@@ -4053,7 +4053,9 @@ html[data-motion="off"] *::after{
   function KEY() {
     return (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
   }
-  var SEARCH_KEY = (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
+  function SKEY() {
+    return (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
+  }
   var MODEL = "openai/gpt-oss-120b";
   var API   = "https://api.groq.com/openai/v1/chat/completions";
   var SEARCH_API = "https://google.serper.dev/search";
@@ -4416,13 +4418,13 @@ html[data-motion="off"] *::after{
     return false;
   }
 
-  /* ---- تنفيذ قاعدة البحث: نوفا بتقرر لو السؤال محتاج تدوير في النت ---- */
-  var DECIDE = [
-    "قاعدة البحث اللي فوق دي بتتنفذ كده:",
-    "لو السؤال محتاج معلومة من النت، اكتبي سطر واحد بس بالشكل ده ومتكتبيش أي حاجة تانية خالص:",
-    "[[SEARCH: كلمات البحث]]",
-    "ولو المستخدم طلب منك إنك تدوري بنفسك، اعمليها على طول.",
-    "لو مش محتاج بحث، ردي عادي على طول من غير أي علامة زي دي."
+  /* ---- قرار البحث: برومبت صغير لوحده، مش السيستم الكامل، عشان التكلفة ---- */
+  var DECIDE_SMALL = [
+    "مهمتك الوحيدة: تقرري إذا كان سؤال المستخدم محتاج بحث في النت ولا لأ. متجاوبيش على السؤال.",
+    "محتاج بحث: حقيقة في الدنيا بتتغير أو مش بديهية، زي تاريخ أو شخص أو مكان أو حدث أو خبر أو سعر أو موعد أو نتيجة أو إصدار برنامج أو رقم/إحصائية.",
+    "مش محتاج بحث: سلام وكلام شخصي ورأي وترجمة وكود ورياضيات وحاجة عامة ثابتة أو حاجة اتقالت قبل كده في المحادثة.",
+    "لو محتاج بحث اكتبي سطر واحد بس: SEARCH: كلمات البحث",
+    "لو مش محتاج اكتبي كلمة واحدة بس: NO"
   ].join("\n");
 
   var WITH_RESULTS = [
@@ -4450,8 +4452,14 @@ html[data-motion="off"] *::after{
   var EMPTY_NO_SEARCH = "معلش، مش قادرة أدوّر في النت دلوقتي، فمش هعرف أرد على السؤال ده من غير بحث.";
   var EMPTY_NO_RESULTS = "معلش، دورت وملقيتش حاجة واضحة، ومش عايزة أقولك حاجة من دماغي.";
   var EMPTY_REPLY = "معلش، مش عارفة أرد على ده دلوقتي. اسألني تاني؟";
+  var BUSY_LINE = "معلش، أنا مشغولة شوية دلوقتي. استنى دقيقة وجرب تاني.";
+  /* من غير مفتاح بحث: متدّعيش إنها دوّرت */
+  var NO_SEARCH_NOTE = "البحث في النت مش متاح دلوقتي. متقوليش إنك دوّرتي، وقولي بصراحة إنك مش قادرة تدوّر على حاجة جديدة، ومتخترعيش لينك.";
 
-  var DECISION_RE = /\[\[\s*SEARCH\s*:\s*([^\]]*)\]\]/i;
+  /* شكل القرار في النداء الصغير: SEARCH: كلمات البحث  أو  NO */
+  var DECISION_RE = /^\s*(?:\[\[\s*SEARCH\s*:\s*([^\]\n]+)\]\]|SEARCH\s*:\s*([^\n]+))/i;
+  /* علامات بتتشال من نص الرد لو النموذج كتبها */
+  var STRIP_SEARCH = /\[\[\s*SEARCH\s*:[^\]]*\]\]/gi;
   var SOURCE_RE   = /\[\[\s*SOURCE\s*:\s*([^\]]*)\]\]/i;
 
   var history = [];
@@ -4521,14 +4529,14 @@ html[data-motion="off"] *::after{
     });
   }
 
-  function askBrain(messages, maxTokens) {
+  function askBrain(messages, maxTokens, temp) {
     return postJSON(API, {
       "Content-Type": "application/json",
       "Authorization": "Bearer " + KEY()
     }, {
       model: MODEL,
       messages: messages,
-      temperature: 0.7,
+      temperature: (typeof temp === "number") ? temp : 0.7,
       max_tokens: maxTokens || 1200,
       reasoning_effort: "low"
     }, 25000).then(function (res) {
@@ -4543,10 +4551,10 @@ html[data-motion="off"] *::after{
 
   /* ---------- البحث (Serper) ---------- */
   function searchWeb(q) {
-    if (!SEARCH_KEY) { return Promise.reject(new Error("no search key")); }
+    if (!SKEY()) { return Promise.reject(new Error("no search key")); }
     return postJSON(SEARCH_API, {
       "Content-Type": "application/json",
-      "X-API-KEY": SEARCH_KEY
+      "X-API-KEY": SKEY()
     }, {
       q: q,
       gl: "eg",
@@ -4616,7 +4624,7 @@ html[data-motion="off"] *::after{
 
   function tidy(text) {
     return String(text || "")
-      .replace(DECISION_RE, "")
+      .replace(STRIP_SEARCH, "")
       .replace(SOURCE_RE, "")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
@@ -4636,40 +4644,68 @@ html[data-motion="off"] *::after{
   }
 
   /* ---------- الرد ---------- */
+  /* نداء واحد بالسيستم الكامل: لما مفيش مفتاح بحث، أو لما السؤال مش محتاج بحث */
+  function answerOnly() {
+    return askBrain(convo(""), 1200);
+  }
+
+  function answerNoSearch() {
+    return askBrain(convo(NO_SEARCH_NOTE), 1200);
+  }
+
+  function searchQuery(out) {
+    var m = String(out || "").trim().match(DECISION_RE);
+    var q = m ? String(m[1] || m[2] || "").trim() : "";
+    if (!q) { return ""; }
+    return q.replace(/\s+/g, " ").slice(0, 200);
+  }
+
   function reply(text) {
     var turn = { role: "user", content: text };
     history.push(turn);
     var row = showTyping();
-    var base = convo(DECIDE);
 
-    askBrain(base, 1200).then(function (first) {
-      var m = String(first).match(DECISION_RE);
-      if (!m) { return { answer: tidy(first), source: "" }; }
+    var flow;
+    if (!SKEY()) {
+      /* مفيش مفتاح بحث، فمفيش حاجة نقررها: نداء واحد بس، ومتقولش إنها دوّرت */
+      flow = answerNoSearch().then(function (out) { return { answer: tidy(out), source: "" }; });
+    } else {
+      /* قرار رخيص: برومبت صغير + آخر رسالة بس */
+      flow = askBrain([
+        { role: "system", content: DECIDE_SMALL },
+        { role: "user", content: text }
+      ], 100, 0).then(function (d) {
+        var q = searchQuery(d);
+        if (!q) { return answerOnly().then(function (out) { return { answer: tidy(out), source: "" }; }); }
 
-      var q = String(m[1]).replace(/\s+/g, " ").trim().slice(0, 200);
-      if (!q) { return { answer: tidy(first), source: "" }; }
-
-      return searchWeb(q).then(function (res) {
-        if (!res.list.length) {
-          return askBrain(convo(NO_RESULTS), 900)
-            .then(function (out) { return { answer: tidy(out) || EMPTY_NO_RESULTS, source: "" }; });
-        }
-        return askBrain(withResults(res), 1200).then(function (out) { return finish(out, res); });
+        return searchWeb(q).then(function (res) {
+          if (!res.list.length) {
+            return askBrain(convo(NO_RESULTS), 900)
+              .then(function (out) { return { answer: tidy(out) || EMPTY_NO_RESULTS, source: "" }; });
+          }
+          return askBrain(withResults(res), 1200).then(function (out) { return finish(out, res); });
+        }, function () {
+          /* البحث فشل: بنقول بصراحة إنها مش قادرة تدور */
+          return askBrain(convo(NO_SEARCH), 900)
+            .then(function (out) { return { answer: tidy(out) || EMPTY_NO_SEARCH, source: "" }; });
+        });
       }, function () {
-        /* مفيش مفتاح بحث أو البحث فشل: بنقول بصراحة إنها مش قادرة تدور */
-        return askBrain(convo(NO_SEARCH), 900)
-          .then(function (out) { return { answer: tidy(out) || EMPTY_NO_SEARCH, source: "" }; });
+        /* القرار نفسه فشل (زحمة مثلاً): بنجاوب من غير بحث بدل ما نطلع خطأ */
+        return answerOnly().then(function (out) { return { answer: tidy(out), source: "" }; });
       });
-    }).then(function (r) {
+    }
+
+    flow.then(function (r) {
       killTyping(row);
       if (!r) { throw new Error("empty"); }
       if (!r.answer) { r.answer = EMPTY_REPLY; }
       history.push({ role: "assistant", content: r.answer });
       addNova(r.answer, r.source);
-    }).catch(function () {
+    }).catch(function (e) {
       killTyping(row);
       history.pop();
-      addNova(errLine());
+      /* 429 = زحمة على المفتاح المجاني، مش عطل: بنقولها بصراحة بدل رسالة الخطأ العامة */
+      addNova(/\b429\b/.test(String((e && e.message) || e)) ? BUSY_LINE : errLine());
     });
   }
 
