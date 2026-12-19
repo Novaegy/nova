@@ -381,20 +381,20 @@
     background:var(--green);border-radius:22px;padding:11px;
     box-shadow:0 16px 34px rgba(13,107,69,.20);
   }
-  .hero-tiles{display:flex;gap:9px;}
-  .hero-tile{flex:1;background:var(--cream);border-radius:16px;padding:11px 8px;text-align:center;}
+  .hero-tiles{display:flex;gap:8px;}
+  .hero-tile{flex:1;background:var(--cream);border-radius:15px;padding:10px 8px;text-align:center;}
   .hero-num{
-    display:block;font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:700;
+    display:block;font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:700;
     line-height:1;color:var(--navy);letter-spacing:-.5px;
   }
-  .hero-label{display:block;margin-top:6px;font-size:11.5px;color:#5f6b63;line-height:1.3;}
-  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px;}
-  .mini{background:var(--cream);border-radius:14px;padding:9px 6px;text-align:center;}
+  .hero-label{display:block;margin-top:5px;font-size:11px;color:#5f6b63;line-height:1.3;}
+  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  .mini{background:var(--cream);border-radius:13px;padding:8px 6px;text-align:center;}
   .mini b{
-    display:block;font-size:17px;font-weight:800;line-height:1;color:var(--navy);
+    display:block;font-size:16px;font-weight:800;line-height:1;color:var(--navy);
     font-variant-numeric:tabular-nums;
   }
-  .mini span{display:block;margin-top:4px;font-size:10.5px;color:#5f6b63;line-height:1.3;}
+  .mini span{display:block;margin-top:3px;font-size:10px;color:#5f6b63;line-height:1.28;}
   .mini.wide{grid-column:1 / -1;}
 
   .home-view .hero-tile,.home-view .mini{opacity:0;transform:translateY(14px);}
@@ -592,6 +592,8 @@
           <div class="mini"><b id="hsAvg">0%</b><span>متوسط درجاتك</span></div>
           <div class="mini"><b id="hsWrong">0</b><span>عدد الغلطات</span></div>
           <div class="mini"><b id="hsLessons">0</b><span>عدد الدروس الي خلصت</span></div>
+          <div class="mini"><b id="hsUnderstanding">0%</b><span>تقدير فهمك</span></div>
+          <div class="mini"><b id="hsEffort">0%</b><span>تقدير جهدك</span></div>
           <div class="mini wide"><b id="hsLevel">&#8212;</b><span>مستواك تقديري</span></div>
         </div>
       </div>
@@ -1320,6 +1322,8 @@ function refreshHome(){
   set('hsAvg', '0%');
   set('hsWrong', 0);
   set('hsLessons', 0);
+  set('hsUnderstanding', '0%');
+  set('hsEffort', '0%');
   set('hsLevel', '\u2014');
 }
 
