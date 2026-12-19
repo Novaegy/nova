@@ -391,19 +391,19 @@
     box-shadow:0 16px 34px rgba(var(--accent-rgb),.20);
   }
   .hero-tiles{display:flex;gap:8px;}
-  .hero-tile{flex:1;background:var(--cream);border-radius:15px;padding:10px 8px;text-align:center;}
+  .hero-tile{flex:1;background:var(--cream);border-radius:15px;padding:8px 8px;text-align:center;}
   .hero-num{
     display:block;font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:700;
     line-height:1;color:var(--navy);letter-spacing:-.5px;
   }
   .hero-label{display:block;margin-top:5px;font-size:11px;color:var(--tile-ink);line-height:1.3;}
-  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
-  .mini{background:var(--cream);border-radius:13px;padding:8px 6px;text-align:center;}
+  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px;}
+  .mini{background:var(--cream);border-radius:12px;padding:6px 6px;text-align:center;}
   .mini b{
     display:block;font-size:16px;font-weight:800;line-height:1;color:var(--navy);
     font-variant-numeric:tabular-nums;
   }
-  .mini span{display:block;margin-top:3px;font-size:10px;color:var(--tile-ink);line-height:1.28;}
+  .mini span{display:block;margin-top:2px;font-size:9.5px;color:var(--tile-ink);line-height:1.25;}
   .mini.wide{grid-column:1 / -1;}
 
   .home-view .hero-tile,.home-view .mini{opacity:0;transform:translateY(14px);}
@@ -419,12 +419,12 @@
   .home-view.show .mini:nth-child(7){animation-delay:.39s}
 
   .home-actions{
-    display:flex;gap:12px;margin-top:14px;flex:1;min-height:0;
+    display:flex;gap:12px;margin-top:10px;flex:1;min-height:0;
     align-items:flex-end;justify-content:space-between;padding-bottom:2px;
   }
   .action{
     flex:1;display:flex;align-items:center;justify-content:center;
-    height:56px;border-radius:18px;
+    height:52px;border-radius:18px;
     font-family:Georgia,"Times New Roman",serif;font-size:17.5px;font-weight:700;
   }
   .action.solid{background:var(--green);color:var(--on-accent);box-shadow:0 12px 26px rgba(var(--accent-rgb),.18);}
@@ -485,6 +485,28 @@
   .theme-dot.on{background:var(--green);border-color:var(--green);}
   .theme-dot.on svg{opacity:1;transform:none;}
   html[data-theme="v2"] .brand{filter:invert(1);}
+
+  /* live home previews inside the design strip */
+  .pv{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--white);direction:rtl;overflow:hidden;}
+  .pv-bar{background:var(--panel);color:var(--on-accent);padding:7px 8px 8px;display:flex;align-items:center;gap:5px;border-radius:0 0 9px 9px;}
+  .pv-ring{width:15px;height:15px;flex:0 0 15px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
+    display:flex;align-items:center;justify-content:center;font-size:4px;font-weight:700;}
+  .pv-bartxt{font-size:5.5px;font-weight:700;letter-spacing:.02em;}
+  .pv-body{padding:6px 6px 8px;display:flex;flex-direction:column;flex:1;gap:6px;min-height:0;}
+  .pv-panel{background:var(--panel);border-radius:9px;padding:5px;display:flex;flex-direction:column;gap:4px;}
+  .pv-hero{display:flex;gap:4px;}
+  .pv-ht{flex:1;background:var(--cream);border-radius:6px;padding:5px 2px;text-align:center;}
+  .pv-ht b{display:block;font-size:9px;font-weight:800;line-height:1;color:var(--navy);}
+  .pv-ht span{display:block;margin-top:2px;font-size:4.6px;line-height:1.2;color:var(--tile-ink);}
+  .pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+  .pv-t{background:var(--cream);border-radius:5px;padding:4px 2px;text-align:center;}
+  .pv-t b{display:block;font-size:7.5px;font-weight:800;line-height:1;color:var(--navy);}
+  .pv-t span{display:block;margin-top:1.5px;font-size:4.1px;line-height:1.15;color:var(--tile-ink);}
+  .pv-t.wide{grid-column:1 / -1;}
+  .pv-pills{margin-top:auto;display:flex;gap:5px;}
+  .pv-pill{flex:1;height:17px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:700;}
+  .pv-pill.solid{background:var(--green);color:var(--on-accent);}
+  .pv-pill.mint{background:var(--green-soft);color:var(--green);}
 
   /* ---------------- Avatar sheet ---------------- */
   .sheet{
@@ -654,6 +676,7 @@
           <div class="mini"><b id="hsLessons">0</b><span>عدد الدروس الي خلصت</span></div>
           <div class="mini"><b id="hsUnderstanding">0%</b><span>تقدير فهمك</span></div>
           <div class="mini"><b id="hsEffort">0%</b><span>تقدير جهدك</span></div>
+          <div class="mini wide"><b id="hsDaily">0</b><span>الاختبار اليومي</span></div>
           <div class="mini wide"><b id="hsLevel">&#8212;</b><span>مستواك تقديري</span></div>
         </div>
       </div>
@@ -1523,13 +1546,40 @@ function applyTheme(id, remember){
   });
   if (remember !== false) { try { localStorage.setItem(THEME_KEY, t.id); } catch (e) {} }
 }
+function themeStyle(t){
+  return Object.keys(t.palette).map(function(k){ return k + ':' + t.palette[k]; }).join(';');
+}
+function previewHome(){
+  var tiles = [
+    ['0','امتحانات محلوله'], ['0','اسئله محلوله'],
+    ['0','واجبات محلوله'], ['0%','متوسط درجاتك'],
+    ['0','عدد الغلطات'], ['0','عدد الدروس الي خلصت'],
+    ['0%','تقدير فهمك'], ['0%','تقدير جهدك']
+  ].map(function(x){
+    return '<div class="pv-t"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>';
+  }).join('');
+  return '<div class="pv-bar"><span class="pv-ring">0%</span><span class="pv-bartxt">Done 0 from 10 lessons</span></div>' +
+    '<div class="pv-body">' +
+      '<div class="pv-panel">' +
+        '<div class="pv-hero">' +
+          '<div class="pv-ht"><b>0</b><span>سؤال اتحل</span></div>' +
+          '<div class="pv-ht"><b>0</b><span>فاضل على امتحان</span></div>' +
+        '</div>' +
+        '<div class="pv-grid">' + tiles +
+          '<div class="pv-t wide"><b>0</b><span>الاختبار اليومي</span></div>' +
+          '<div class="pv-t wide"><b>&#8212;</b><span>مستواك تقديري</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pv-pills"><div class="pv-pill solid">توجيه</div><div class="pv-pill mint">شرح</div></div>' +
+    '</div>';
+}
 function buildThemes(){
   var strip = document.getElementById('themeStrip');
   if (!strip || strip.getAttribute('data-built') === '1') return;
   strip.setAttribute('data-built', '1');
   strip.innerHTML = THEMES.map(function(t){
     return '<div class="theme-slide" data-slide="' + t.id + '">' +
-      '<div class="theme-shot"><img src="' + t.img + '" alt="Design ' + t.name + '"></div>' +
+      '<div class="theme-shot"><div class="pv" style="' + themeStyle(t) + '">' + previewHome() + '</div></div>' +
       '<button class="theme-dot" data-theme-id="' + t.id + '" aria-label="Design ' + t.name + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.4 4.4L19 7.4"/></svg>' +
       '</button>' +
