@@ -2470,7 +2470,14 @@ html[data-motion="off"] *::after{
       } catch (e) {}
     }
     if (!name) { name = "Malek"; }
-    t.textContent = greeting() + ", " + name + ".";
+    var txt = greeting() + ", " + name + ".";
+    try {
+      if (window.__novaTr) {
+        var tr2 = window.__novaTr(txt);
+        if (tr2 !== null) { txt = tr2; }
+      }
+    } catch (e) {}
+    t.textContent = txt;
   }
 
   /* ---------- entrance (CSS driven) ---------- */
@@ -2967,6 +2974,7 @@ html[data-motion="off"] *::after{
   }
 
   window.NovaSettings = { open: open, close: close, setLang: setLang, lang: function () { return lang; } };
+  window.__novaTr = tr;
 
   paintLang();
   applyAll();
