@@ -268,6 +268,8 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 }
 .bubble.typing{display:flex;align-items:center;gap:5px;padding:14px 16px}
 .bubble.typing i{width:6px;height:6px;border-radius:50%;background:#c9c9cf;display:block}
+.nova-src{display:inline-block;margin-top:6px;font-size:11.5px;line-height:1.4;color:inherit;opacity:.78;text-decoration:none;border-bottom:1px dotted currentColor}
+.nova-src:hover,.nova-src:focus-visible{opacity:1}
 
 /* ============================================================
    الكومبوزر
@@ -3895,8 +3897,10 @@ html[data-motion="off"] *::after{
 
   /* المفتاح جاي من keys.js */
   var KEY   = (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
+  var SEARCH_KEY = (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
   var MODEL = "openai/gpt-oss-120b";
   var API   = "https://api.groq.com/openai/v1/chat/completions";
+  var SEARCH_API = "https://google.serper.dev/search";
 
   /* قواعد نوفا — ملف واحد مضغوط من عشر ملفات: أمان، حلقات، دقة، ذاكرة، أخطاء، حدود، نبرة، سرعة، تصعيد، بحث */
   var RULES = `قواعدك اللي بتمشي عليها في كل رد:
@@ -4244,6 +4248,44 @@ html[data-motion="off"] *::after{
     "متقوليش إنك مساعدة افتراضية ولا تتكلمي عن نفسك كبرنامج؛ اتصرفي بشكل طبيعي زي أي بنت بتساعد."
   ].join(" ") + "\n\n" + RULES + "\n\n" + DIALECT;
 
+  /* ---- تنفيذ قاعدة البحث: نوفا بتقرر لو السؤال محتاج تدوير في النت ---- */
+  var DECIDE = [
+    "قاعدة البحث اللي فوق دي بتتنفذ كده:",
+    "لو السؤال محتاج معلومة من النت، اكتبي سطر واحد بس بالشكل ده ومتكتبيش أي حاجة تانية خالص:",
+    "[[SEARCH: كلمات البحث]]",
+    "ولو المستخدم طلب منك إنك تدوري بنفسك، اعمليها على طول.",
+    "لو مش محتاج بحث، ردي عادي على طول من غير أي علامة زي دي."
+  ].join("\n");
+
+  var WITH_RESULTS = [
+    "دي نتايج بحث جوجل عن السؤال ده:",
+    "{{RESULTS}}",
+    "ردي على آخر رسالة للمستخدم بالاعتماد على النتايج دي، بلهجتك، قصير ومفيد، ومتخترعيش أي معلومة مش موجودة فيها.",
+    "وفي آخر الرد اكتبي سطر لوحده بالشكل ده:",
+    "[[SOURCE: الرابط]]",
+    "بالرابط اللي استخدمتيه من النتايج دي بالظبط. متكتبيش أي رابط تاني ومتخترعيش رابط."
+  ].join("\n");
+
+  var NO_SEARCH = [
+    "البحث في النت مش متاح دلوقتي، فمش هتعرفي تجيبي أي معلومة جديدة.",
+    "ردي من اللي انتِ عارفاه، وقولي للمستخدم بشكل بسيط إنك مش قادرة تدوري في النت دلوقتي.",
+    "متخترعيش أي مصدر ولا أي رابط."
+  ].join("\n");
+
+  var NO_RESULTS = [
+    "البحث اشتغل بس ملقاش نتايج مفيدة.",
+    "قولي للمستخدم بصراحة إنك دورتي وملقيتيش حاجة واضحة، وردي من اللي انتِ عارفاه لو ينفع.",
+    "متخترعيش أي مصدر ولا أي رابط."
+  ].join("\n");
+
+  /* لو الرد رجع فاضي لأي سبب، بنقول حاجة بسيطة بدل رسالة الخطأ */
+  var EMPTY_NO_SEARCH = "معلش، مش قادرة أدوّر في النت دلوقتي، فمش هعرف أرد على السؤال ده من غير بحث.";
+  var EMPTY_NO_RESULTS = "معلش، دورت وملقيتش حاجة واضحة، ومش عايزة أقولك حاجة من دماغي.";
+  var EMPTY_REPLY = "معلش، مش عارفة أرد على ده دلوقتي. اسألني تاني؟";
+
+  var DECISION_RE = /\[\[\s*SEARCH\s*:\s*([^\]]*)\]\]/i;
+  var SOURCE_RE   = /\[\[\s*SOURCE\s*:\s*([^\]]*)\]\]/i;
+
   var history = [];
   try {
     if (window.NovaChats && window.NovaChats.context) { history = window.NovaChats.context(12); }
@@ -4252,12 +4294,33 @@ html[data-motion="off"] *::after{
   function host() { return document.getElementById("messages"); }
   function errLine() { return "معلش حصل ايرور هحاول اصلحها استانيني"; }
 
-  function addNova(text) {
+  /* ---------- رسم الرد + رابط المصدر الصغير ---------- */
+  function addNova(text, srcUrl) {
     var h = host();
-    if (!h) { return; }
-    if (window.NovaAnim && window.NovaAnim.appendBubble) {
-      window.NovaAnim.appendBubble(h, "nova", text);
-    }
+    if (!h || !window.NovaAnim || !window.NovaAnim.appendBubble) { return null; }
+    var row = window.NovaAnim.appendBubble(h, "nova", text);
+    if (srcUrl) { addSource(row, srcUrl); }
+    return row;
+  }
+
+  function hostName(url) {
+    try { return new URL(url).hostname.replace(/^www\./i, ""); } catch (e) { return ""; }
+  }
+
+  function addSource(row, url) {
+    if (!row) { return; }
+    var b = row.querySelector(".bubble");
+    if (!b) { return; }
+    var a = document.createElement("a");
+    a.className = "nova-src";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "المصدر: " + hostName(url);
+    b.appendChild(document.createElement("br"));
+    b.appendChild(a);
+    var h = host();
+    if (h) { h.scrollTop = h.scrollHeight; }
   }
 
   function showTyping() {
@@ -4271,40 +4334,167 @@ html[data-motion="off"] *::after{
     if (typeof stop === "function") { try { stop(); } catch (e) {} }
   }
 
-  function reply(text) {
-    var turn = { role: "user", content: text };
-    history.push(turn);
-    var row = showTyping();
-
-    fetch(API, {
+  /* ---------- طلبات الشبكة ---------- */
+  function postJSON(url, headers, body, ms) {
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = null;
+    if (ctl && ms) { timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms); }
+    return fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + KEY
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: "system", content: SYSTEM }].concat(history.slice(-12)),
-        temperature: 0.7,
-        max_tokens: 1200,
-        reasoning_effort: "low"
-      })
+      headers: headers,
+      body: JSON.stringify(body),
+      signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
-      return r.text().then(function (t) { return { ok: r.ok, body: t }; });
-    }).then(function (res) {
-      killTyping(row);
+      if (timer) { clearTimeout(timer); }
+      return r.text().then(function (t) { return { ok: r.ok, status: r.status, body: t }; });
+    }, function (e) {
+      if (timer) { clearTimeout(timer); }
+      throw e;
+    });
+  }
+
+  function askBrain(messages, maxTokens) {
+    return postJSON(API, {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + KEY
+    }, {
+      model: MODEL,
+      messages: messages,
+      temperature: 0.7,
+      max_tokens: maxTokens || 1200,
+      reasoning_effort: "low"
+    }, 25000).then(function (res) {
       var data = null;
       try { data = JSON.parse(res.body); } catch (e) { data = null; }
       var out = data && data.choices && data.choices[0] &&
                 data.choices[0].message && data.choices[0].message.content;
-      if (res.ok && out) {
-        out = String(out).trim();
-        history.push({ role: "assistant", content: out });
-        addNova(out);
-        return;
+      if (res.ok && out) { return String(out).trim(); }
+      throw new Error("brain " + res.status);
+    });
+  }
+
+  /* ---------- البحث (Serper) ---------- */
+  function searchWeb(q) {
+    if (!SEARCH_KEY) { return Promise.reject(new Error("no search key")); }
+    return postJSON(SEARCH_API, {
+      "Content-Type": "application/json",
+      "X-API-KEY": SEARCH_KEY
+    }, {
+      q: q,
+      gl: "eg",
+      hl: "ar",
+      num: 6
+    }, 12000).then(function (res) {
+      var data = null;
+      try { data = JSON.parse(res.body); } catch (e) { data = null; }
+      if (!res.ok || !data) { throw new Error("search " + res.status); }
+
+      var list = [];
+      var organic = Array.isArray(data.organic) ? data.organic : [];
+      for (var i = 0; i < organic.length && list.length < 5; i++) {
+        var r = organic[i] || {};
+        var link = String(r.link || "");
+        if (!/^https?:\/\//i.test(link)) { continue; }
+        list.push({
+          title: String(r.title || "").trim(),
+          link: link,
+          snippet: String(r.snippet || "").trim()
+        });
       }
-      history.pop();
-      addNova(errLine());
+
+      var quick = "";
+      var box = data.answerBox || null;
+      var kg = data.knowledgeGraph || null;
+      if (box && (box.answer || box.snippet)) { quick = String(box.answer || box.snippet); }
+      else if (kg && kg.description) { quick = String(kg.description); }
+
+      return { query: q, list: list, quick: quick };
+    });
+  }
+
+  /* ---------- بناء الرسايل ---------- */
+  /* كل نداء بعد قرار البحث بيبني السيستم من الأول، من غير قاعدة قرار البحث */
+  function convo(instruction) {
+    return [{ role: "system", content: SYSTEM + "\n\n" + instruction }].concat(history.slice(-12));
+  }
+
+  function withResults(res) {
+    var lines = [];
+    for (var i = 0; i < res.list.length; i++) {
+      var r = res.list[i];
+      lines.push((i + 1) + ") " + (r.title || hostName(r.link)) + " — " + r.link +
+                 (r.snippet ? "\n" + r.snippet : ""));
+    }
+    var block = "(" + res.query + ")\n" + lines.join("\n");
+    if (res.quick) { block = "خلاصة جوجل السريعة: " + res.quick + "\n" + block; }
+    return convo(WITH_RESULTS.replace("{{RESULTS}}", block));
+  }
+
+  function norm(u) {
+    return String(u || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/+$/, "");
+  }
+
+  function knownLink(u, res) {
+    var n = norm(u);
+    if (!n) { return ""; }
+    for (var i = 0; i < res.list.length; i++) {
+      if (norm(res.list[i].link) === n) { return res.list[i].link; }
+    }
+    return "";
+  }
+
+  function tidy(text) {
+    return String(text || "")
+      .replace(DECISION_RE, "")
+      .replace(SOURCE_RE, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function finish(out, res) {
+    var text = String(out);
+    var src = "";
+    var m = text.match(SOURCE_RE);
+    if (m) {
+      text = text.replace(SOURCE_RE, "");
+      src = knownLink(m[1], res);
+    }
+    /* لو النموذج مكتبش مصدر صالح، بنستخدم أول نتيجة حقيقية من البحث، ومش بنخترع رابط */
+    if (!src && res.list.length) { src = res.list[0].link; }
+    return { answer: tidy(text), source: src };
+  }
+
+  /* ---------- الرد ---------- */
+  function reply(text) {
+    var turn = { role: "user", content: text };
+    history.push(turn);
+    var row = showTyping();
+    var base = convo(DECIDE);
+
+    askBrain(base, 1200).then(function (first) {
+      var m = String(first).match(DECISION_RE);
+      if (!m) { return { answer: tidy(first), source: "" }; }
+
+      var q = String(m[1]).replace(/\s+/g, " ").trim().slice(0, 200);
+      if (!q) { return { answer: tidy(first), source: "" }; }
+
+      return searchWeb(q).then(function (res) {
+        if (!res.list.length) {
+          return askBrain(convo(NO_RESULTS), 900)
+            .then(function (out) { return { answer: tidy(out) || EMPTY_NO_RESULTS, source: "" }; });
+        }
+        return askBrain(withResults(res), 1200).then(function (out) { return finish(out, res); });
+      }, function () {
+        /* مفيش مفتاح بحث أو البحث فشل: بنقول بصراحة إنها مش قادرة تدور */
+        return askBrain(convo(NO_SEARCH), 900)
+          .then(function (out) { return { answer: tidy(out) || EMPTY_NO_SEARCH, source: "" }; });
+      });
+    }).then(function (r) {
+      killTyping(row);
+      if (!r) { throw new Error("empty"); }
+      if (!r.answer) { r.answer = EMPTY_REPLY; }
+      history.push({ role: "assistant", content: r.answer });
+      addNova(r.answer, r.source);
     }).catch(function () {
       killTyping(row);
       history.pop();
