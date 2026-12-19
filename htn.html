@@ -295,6 +295,13 @@
     margin:0;font-family:Georgia,"Times New Roman",serif;font-size:27px;font-weight:700;
     color:var(--navy);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
+  .acct-line{display:flex;align-items:center;gap:9px;}
+  .acct-age{font-size:13.5px;font-weight:600;color:var(--muted);}
+  .acct-edit{
+    width:29px;height:29px;flex:0 0 29px;border-radius:50%;border:1.5px solid var(--line);
+    background:var(--cream);color:var(--green);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .acct-edit svg{width:14px;height:14px;}
   .acct-code{margin:0;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);}
   .acct-code b{font-family:"Courier New",monospace;font-size:14px;letter-spacing:3px;color:var(--green);}
 
@@ -784,7 +791,11 @@
           </span>
         </button>
         <div class="acct-id">
-          <h2 class="acct-name" id="acctName">Student</h2>
+          <div class="acct-line">
+            <h2 class="acct-name" id="acctName">Student</h2>
+            <span class="acct-age" id="acctAge">&#8212;</span>
+            <button class="acct-edit" id="acctEdit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5h4l9-9-4-4-9 9z"/><path d="M14.5 6.5l4 4"/></svg></button>
+          </div>
           <p class="acct-code">Code <b id="acctCode">&#8212;</b></p>
         </div>
       </div>
@@ -973,11 +984,6 @@
         <button class="row" id="rowUnpin" style="display:none">
           <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5"/><path d="M9.6 13.4l4.8 4.8"/><path d="M14.4 13.4l-4.8 4.8"/></svg></span>
           <span>إلغاء القفل</span>
-          <span class="chev">&#8250;</span>
-        </button>
-        <button class="row" id="rowEdit">
-          <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5h4l9-9-4-4-9 9z"/><path d="M14.5 6.5l4 4"/></svg></span>
-          <span>تغيير الاسم والسن</span>
           <span class="chev">&#8250;</span>
         </button>
         <button class="row" id="rowReport">
@@ -1535,6 +1541,7 @@ function refreshAccount(){
   document.getElementById('avatarSlot').innerHTML = avatarMarkup(currentAvatar().id);
   document.getElementById('acctName').textContent = pretty;
   document.getElementById('acctCode').textContent = (s && s.code) ? s.code : '\u2014';
+  document.getElementById('acctAge').textContent = (s && s.age) ? s.age : '\u2014';
 
   document.getElementById('pointsNum').textContent = studentPoints();
   document.getElementById('badgesNum').textContent = earnedBadges().length + '/4';
@@ -2011,7 +2018,7 @@ document.getElementById('rowPin').addEventListener('click', function(){
 document.getElementById('rowUnpin').addEventListener('click', function(){
   if (pinSet()) openPin('disable');
 });
-document.getElementById('rowEdit').addEventListener('click', function(){
+document.getElementById('acctEdit').addEventListener('click', function(){
   document.getElementById('editName').value = (savedStudent && savedStudent.name) ? savedStudent.name : '';
   document.getElementById('editAge').value = (savedStudent && savedStudent.age) ? savedStudent.age : '';
   document.getElementById('editSheet').classList.add('open');
