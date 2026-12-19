@@ -2975,6 +2975,19 @@ html[data-motion="off"] *::after{
 
   window.NovaSettings = { open: open, close: close, setLang: setLang, lang: function () { return lang; } };
   window.__novaTr = tr;
+  window.__novaApply = applyAll;
+
+  /* أي حاجة بتترسم بعد التحميل بتتعرّب على طول، مش بعد نص ثانية */
+  (function watchDom() {
+    if (typeof MutationObserver !== "function") { return; }
+    var pending = false;
+    var mo = new MutationObserver(function () {
+      if (pending) { return; }
+      pending = true;
+      setTimeout(function () { pending = false; applyAll(); }, 60);
+    });
+    try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  })();
 
   paintLang();
   applyAll();
