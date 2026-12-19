@@ -1249,8 +1249,8 @@ html[data-motion="off"] *::after{
     </header>
     <div class="panel-body">
       <div class="cz-preview" id="czPreview">
-        <div class="czp-row czp-me"><span class="czp-bubble" id="czpMe">اهلا</span></div>
-        <div class="czp-row czp-nova"><span class="ava n" id="czpAva">N</span><span class="czp-bubble" id="czpNova">اهلا بيك انا Nova</span></div>
+        <div class="czp-row czp-me"><span class="czp-bubble" id="czpMe">أهلاً</span></div>
+        <div class="czp-row czp-nova"><span class="ava n" id="czpAva">N</span><span class="czp-bubble" id="czpNova">أهلاً بيك أنا Nova</span></div>
       </div>
 
       <div class="cz-section">
@@ -1266,11 +1266,11 @@ html[data-motion="off"] *::after{
         <div class="cz-row" id="czFont"></div>
       </div>
       <div class="cz-section">
-        <p class="cz-label">صوره Nova</p>
+        <p class="cz-label">صورة Nova</p>
         <div class="cz-row" id="czAva"></div>
       </div>
       <div class="cz-section">
-        <p class="cz-label">زرار الارسال</p>
+        <p class="cz-label">زرار الإرسال</p>
         <div class="cz-row" id="czSend"></div>
       </div>
     </div>
@@ -2588,11 +2588,11 @@ html[data-motion="off"] *::after{
     ["My message colour", "لون رسايلي"],
     ["App colour", "لون التطبيق"],
     ["Font", "الخط"],
-    ["Nova avatar", "صوره Nova"],
-    ["Send button", "زرار الارسال"],
+    ["Nova avatar", "صورة Nova"],
+    ["Send button", "زرار الإرسال"],
     ["Hi Nova", "أهلاً Nova"],
-    ["Hi", "اهلا"],
-    ["Hi, I'm Nova", "اهلا بيك انا Nova"],
+    ["Hi", "أهلاً"],
+    ["Hi, I'm Nova", "أهلاً بيك أنا Nova"],
     ["Everything from yesterday is still here.", "كل حاجة من امبارح لسه موجودة."],
     ["Nova is your AI agent. She takes on tasks and does them for you, books appointments, and handles a lot more. Discover it yourself, you'll enjoy it more.", "نوفا هي الـ AI agent بتاعتك. تقوم بالمهام بدالك، تحجزلك مواعيد، وتعمل حاجات كتير — اكتشف بنفسك هتستمتع أكتر."],
     ["Everything here will be erased:", "كل ده هيتمسح:"],
@@ -2965,7 +2965,7 @@ html[data-motion="off"] *::after{
           pressTimer = setTimeout(function () {
             longFired = true;
             if (!isLinked(a.name)) { return; }
-            if (window.confirm(langIsAr() ? "الغاء ربط " + a.ar + "؟" : "Unlink " + a.name + "?")) {
+            if (window.confirm(langIsAr() ? "إلغاء ربط " + a.ar + "؟" : "Unlink " + a.name + "?")) {
               unlink(a.name);
               go.textContent = "Connect";
               go.classList.remove("on");
