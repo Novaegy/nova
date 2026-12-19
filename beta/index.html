@@ -913,6 +913,15 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
   font-size:12.5px;color:#e6e6ea;text-align:center;opacity:0;visibility:hidden;
   transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s}
 .acc-toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.acc-g{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;height:52px;margin-top:4px;
+  border:0;border-radius:14px;background:#fff;font-family:inherit;font-size:15px;font-weight:700;color:#1f1f1f;
+  transition:transform .16s var(--ease),opacity .16s var(--ease)}
+.acc-g:active{transform:scale(.985);opacity:.92}
+.acc-g[disabled]{opacity:.6}
+.acc-g svg{width:19px;height:19px;flex:0 0 auto;display:block}
+.acc-or{display:flex;align-items:center;gap:10px;margin:16px 2px 0}
+.acc-or i{flex:1;height:1px;background:rgba(255,255,255,.09)}
+.acc-or span{font-size:12px;color:#6f6f77}
 /* ===== a11y ===== */
 .st-seg4{grid-template-columns:repeat(4,1fr);gap:6px}
 .st-seg4 button{padding:11px 0;font-size:13.5px}
@@ -3163,33 +3172,126 @@ html[data-motion="off"] *::after{
   }
 
   /* ---------- 1) تسجيل الدخول ---------- */
+  /* ---------- جوجل ---------- */
+  var GCLIENT = "557075250795-qqvpobuq6vorabk9faaaufghh2edn89j.apps.googleusercontent.com";
+  var gBusy = false;
+  var GICON = '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    '</svg>';
+
+  function gReady() { return !!(window.google && google.accounts && google.accounts.oauth2); }
+  function gErr(msg) {
+    var e = body.querySelector("#accGErr");
+    if (e) { e.textContent = msg; }
+  }
+  function gIdle() {
+    gBusy = false;
+    var b = body.querySelector("#accGoogle");
+    if (b) { b.disabled = false; b.classList.remove("busy"); }
+  }
+  function gFail() {
+    gIdle();
+    gErr(T("معلش، جوجل مردّش. جرّب تاني.", "Google did not answer. Try again."));
+  }
+
+  function googleSignIn() {
+    if (gBusy) { return; }
+    gBusy = true;
+    var b = body.querySelector("#accGoogle");
+    if (b) { b.disabled = true; b.classList.add("busy"); }
+    gErr("");
+    if (!gReady()) { gFail(); return; }
+    try {
+      var client = google.accounts.oauth2.initTokenClient({
+        client_id: GCLIENT,
+        scope: "openid email profile",
+        callback: function (resp) {
+          if (resp && resp.access_token) { fetchGoogle(resp.access_token); }
+          else { gFail(); }
+        },
+        error_callback: function (e) {
+          var t = e && e.type;
+          if (t === "popup_closed" || t === "popup_closed_by_user") { gIdle(); return; }
+          gFail();
+        }
+      });
+      client.requestAccessToken();
+    } catch (e) { gFail(); }
+  }
+
+  function fetchGoogle(tok) {
+    fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + tok } })
+      .then(function (r) { if (!r.ok) { throw 0; } return r.json(); })
+      .then(function (p) { if (!p || !p.email) { throw 0; } applyGoogle(p); })
+      .catch(function () { gFail(); });
+  }
+
+  function applyGoogle(p) {
+    var acc = read() || {};
+    var first = !acc.google;
+    acc.google = { sub: p.sub || "", email: p.email };
+    acc.email = p.email;
+    if (!acc.name) { acc.name = p.name || p.email.split("@")[0]; }
+    if (!acc.photo) { acc.photo = p.picture || ""; }
+    if (acc.privacy === undefined) { acc.privacy = true; }
+    if (acc.train === undefined) { acc.train = ""; }
+    if (acc.notif === undefined) { acc.notif = notifOn(); }
+    if (acc.photos === undefined) { acc.photos = true; }
+    if (acc.storage === undefined) { acc.storage = true; }
+    if (!acc.since) { acc.since = Date.now(); }
+    if (!write(acc)) { gFail(); return; }
+    setSession(acc.email);
+    gBusy = false;
+    step = "in";
+    paintAvatar();
+    render();
+    if (first) { toast(T("تم الدخول بجوجل", "Signed in with Google")); }
+  }
+
   function renderSignin() {
-    var has = !!read();
-    body.innerHTML =
-      '<div class="acc-hero">' +
+    var acc = read();
+    var has = !!acc;
+    var hasPass = !!(acc && acc.hash);
+    var h = '<div class="acc-hero">' +
         '<span class="acc-spark">' + SPARK + '</span>' +
         '<h3>' + (has ? T("تسجيل الدخول", "Sign in") : T("اعمل حسابك", "Create your account")) + '</h3>' +
         '<p>' + (has
-          ? T("ادخل بنفس الإيميل والباسورد اللي سجلت بيهم.", "Use the email and password you signed up with.")
+          ? T("ادخل بحساب جوجل، أو بالإيميل والباسورد اللي سجلت بيهم.", "Sign in with Google, or with the email and password you signed up with.")
           : T("الحساب بيحفظ اسمك وصورتك وإعداداتك على جهازك، وعنه Nova بتفتكرك.", "Your account keeps your name, photo and settings on this device, so Nova remembers you.")) + '</p>' +
       '</div>' +
-      '<div class="acc-card">' +
-        '<label class="acc-f"><span>' + T("الإيميل", "Email") + '</span>' +
-          '<input id="accEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@gmail.com"></label>' +
-        '<label class="acc-f"><span>' + T("الباسورد", "Password") + '</span>' +
-          '<input id="accPass" type="password" autocomplete="' + (has ? "current-password" : "new-password") + '" placeholder="' + T("6 حروف على الأقل", "At least 6 characters") + '"></label>' +
-      '</div>' +
-      '<p class="acc-err" id="accErr"></p>' +
-      '<button class="acc-main" id="accGo">' + (has ? T("دخول", "Sign in") : T("متابعة", "Continue")) + '</button>' +
-      (has
-        ? '<button class="acc-link" id="accForgot">' + T("نسيت الباسورد؟", "Forgot your password?") + '</button>' +
-          '<p class="acc-note">' + T("الحساب محفوظ على الجهاز ده.", "This account lives on this device.") + '</p>'
-        : '<p class="acc-note">' + T("لسه مفيش سيرفر بريد، فكود التأكيد بيظهر هنا بدل ما يتبعت على جيميلك.", "There is no mail server yet, so the verification code appears here instead of your inbox.") + '</p>');
+      '<button class="acc-g" id="accGoogle">' + GICON + '<span>' + T("المتابعة بحساب Google", "Continue with Google") + '</span></button>' +
+      '<p class="acc-err" id="accGErr"></p>';
+
+    if (!has || hasPass) {
+      h += '<div class="acc-or"><i></i><span>' + T("أو", "or") + '</span><i></i></div>' +
+        '<div class="acc-card">' +
+          '<label class="acc-f"><span>' + T("الإيميل", "Email") + '</span>' +
+            '<input id="accEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@gmail.com"></label>' +
+          '<label class="acc-f"><span>' + T("الباسورد", "Password") + '</span>' +
+            '<input id="accPass" type="password" autocomplete="' + (has ? "current-password" : "new-password") + '" placeholder="' + T("6 حروف على الأقل", "At least 6 characters") + '"></label>' +
+        '</div>' +
+        '<p class="acc-err" id="accErr"></p>' +
+        '<button class="acc-main" id="accGo">' + (has ? T("دخول", "Sign in") : T("متابعة", "Continue")) + '</button>' +
+        (has
+          ? '<button class="acc-link" id="accForgot">' + T("نسيت الباسورد؟", "Forgot your password?") + '</button>' +
+            '<p class="acc-note">' + T("الحساب محفوظ على الجهاز ده.", "This account lives on this device.") + '</p>'
+          : '<p class="acc-note">' + T("لسه مفيش سيرفر بريد، فكود التأكيد بيظهر هنا بدل ما يتبعت على جيميلك.", "There is no mail server yet, so the verification code appears here instead of your inbox.") + '</p>');
+    } else {
+      h += '<p class="acc-note">' + T("الحساب ده مربوط بجوجل، ادخل بيه من فوق.", "This account is connected to Google, sign in with it above.") + '</p>' +
+        '<button class="acc-link" id="accForgot">' + T("امسح الحساب من الجهاز", "Delete the account on this device") + '</button>';
+    }
+
+    body.innerHTML = h;
+
+    body.querySelector("#accGoogle").addEventListener("click", googleSignIn);
 
     var go = body.querySelector("#accGo");
     var pass = body.querySelector("#accPass");
-    go.addEventListener("click", submitSignin);
-    pass.addEventListener("keydown", function (e) { if (e.key === "Enter") { submitSignin(); } });
+    if (go) { go.addEventListener("click", submitSignin); }
+    if (pass) { pass.addEventListener("keydown", function (e) { if (e.key === "Enter") { submitSignin(); } }); }
     var fg = body.querySelector("#accForgot");
     if (fg) {
       fg.addEventListener("click", function () {
@@ -3415,6 +3517,12 @@ html[data-motion="off"] *::after{
 
     var av = body.querySelector("#accAv");
     var file = body.querySelector("#accFile");
+    var avImg = av.querySelector("img");
+    if (avImg) {
+      avImg.addEventListener("error", function () {
+        av.innerHTML = "<b>" + esc((acc.name || acc.email || "?").trim().charAt(0).toUpperCase()) + "</b>";
+      });
+    }
     av.addEventListener("click", function () { file.click(); });
     file.addEventListener("change", function () {
       var f = file.files && file.files[0];
