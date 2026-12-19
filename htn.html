@@ -792,6 +792,9 @@
   }
   @keyframes homeSlide{from{transform:translateY(10px)}to{transform:none}}
 
+  .q-key.ok{border-style:solid;border-color:var(--green);color:var(--green);background:var(--green-soft);}
+  .q-key.bad{border-style:solid;border-color:#c0392b;color:#c0392b;background:#fdecea;}
+
 </style>
 </head>
 <body>
@@ -2435,7 +2438,9 @@ function tgQuestionHTML(q, s){
 
   if (q.k === 'mcq') {
     var a = s.a[q.n];
-    h += '<span class="q-key' + (a ? ' on' : '') + '">' + (a ? tgLetter(q.c) : '') + '</span>';
+    var kCls = a ? (a.ok ? ' on ok' : ' on bad') : '';
+    var kTxt = a ? (a.ok ? '&#10003;' : '&#10007;') : '';
+    h += '<span class="q-key' + kCls + '">' + kTxt + '</span>';
   } else {
     h += tgVerdictChip(s.g[q.n]);
   }
