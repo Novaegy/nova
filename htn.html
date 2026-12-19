@@ -785,6 +785,13 @@
   .lvl-meta{color:var(--muted);font-size:11px;}
   .lvl-pct{margin-inline-start:auto;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;}
 
+  /* readable at every frame of the reveal (no opacity fade on the green panel) */
+  .home-view .hero-tile,.home-view .mini,.home-view .action{opacity:1;transform:translateY(10px);}
+  .home-view.show .hero-tile,.home-view.show .mini,.home-view.show .action{
+    animation:homeSlide .5s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes homeSlide{from{transform:translateY(10px)}to{transform:none}}
+
 </style>
 </head>
 <body>
@@ -924,6 +931,7 @@
           <div class="mini"><b id="hsEffort">0%</b><span>تقدير جهدك</span></div>
           <div class="mini wide"><b id="hsDaily">0</b><span>الاختبار اليومي</span></div>
           <div class="mini wide"><b id="hsLevel">&#8212;</b><span>مستواك تقديري</span></div>
+          <div class="mini wide"><b id="hsUnanswered">0</b><span>مش محلول</span></div>
         </div>
         <div class="lvl-list" id="hsExamRows" hidden></div>
       </div>
@@ -2328,13 +2336,17 @@ function tgSorted(ex){
   });
 }
 function tgCounts(sid, ex){
-  var s = tgSt(sid, ex.n), m = 0, mc = 0, e = 0, ec = 0, ep = 0, eg = 0, ed = 0;
+  var s = tgSt(sid, ex.n);
+  var m = 0, mc = 0, mw = 0, ma = 0, e = 0, ec = 0, ep = 0, eg = 0, ed = 0;
   for (var i = 0; i < ex.questions.length; i++) {
     var q = ex.questions[i];
     if (q.k === 'mcq') {
       m++;
       var a = s.a[q.n];
-      if (a && a.ok) mc++;
+      if (a) {
+        ma++;
+        if (a.ok) mc++; else mw++;
+      }
     } else {
       e++;
       var txt = s.t[q.n];
@@ -2345,11 +2357,19 @@ function tgCounts(sid, ex){
       else if (g && g.v === 'غلط') eg++;
     }
   }
-  return { m: m, mc: mc, e: e, ec: ec, ep: ep, eg: eg, ed: ed, done: !!s.f };
+  var graded = ec + ep + eg;
+  var answered = ma + graded;
+  var correct = mc + ec;
+  return {
+    m: m, mc: mc, mw: mw, ma: ma,
+    e: e, ec: ec, ep: ep, eg: eg, ed: ed,
+    graded: graded, answered: answered, correct: correct,
+    unanswered: (m + e) - answered,
+    done: !!s.f
+  };
 }
 function tgPct(c){
-  var tot = c.m + c.e;
-  return tot ? Math.round((c.mc + c.ec) * 100 / tot) : 0;
+  return c.answered ? Math.round(c.correct * 100 / c.answered) : 0;
 }
 
 /* ---------- list ---------- */
@@ -2367,6 +2387,7 @@ function renderTawgeehList(){
       var c = tgCounts(set.id, ex);
       var meta = ex.questions.length + ' سؤال · اختيار ' + c.mc + '/' + c.m;
       if (c.e) meta += ' · مقالي ' + (c.ec + c.ep) + '/' + c.e;
+      if (c.unanswered) meta += ' · مش محلول ' + c.unanswered;
       if (c.done) meta += ' · ' + tgPct(c) + '%';
       html += '<button class="tg-card" data-set="' + set.id + '" data-exam="' + ex.n + '">' +
         '<span class="tg-num">' + ex.n + '</span>' +
@@ -2460,7 +2481,8 @@ function renderExam(sid, n){
   var title = document.getElementById('examTitle');
   if (title) title.textContent = 'امتحان ' + n;
 
-  var meta = 'اختيار صح ' + c.mc + ' من ' + c.m + (c.e ? ' · مقالي ' + (c.ec + c.ep) + ' من ' + c.e : '');
+  var meta = 'اختيار صح ' + c.mc + ' من ' + c.m + (c.e ? ' · مقالي ' + (c.ec + c.ep) + ' من ' + c.e : '') +
+             (c.unanswered ? ' · مش محلول ' + c.unanswered : '');
   var h = '<div class="ex-head"><span class="ex-n">' + n + '</span><div>' +
     '<p class="ex-t">' + tgEsc(set.name) + ' · ' + ex.questions.length + ' سؤال</p>' +
     '<p class="ex-s">' + meta + (c.done ? ' · ' + tgPct(c) + '%' : '') + '</p></div></div>';
@@ -2603,7 +2625,7 @@ function tgLevelWord(p){
 }
 
 function tgHomeStats(){
-  var rows = [], n = 0, sum = 0, wrong = 0;
+  var rows = [], n = 0, sum = 0, wrong = 0, unans = 0;
   for (var i = 0; i < TG.sets.length; i++) {
     var set = TG.sets[i];
     for (var j = 0; j < set.exams.length; j++) {
@@ -2612,8 +2634,11 @@ function tgHomeStats(){
       if (!st.f) continue;
       var c = tgCounts(set.id, ex);
       var p = tgPct(c);
-      n++; sum += p; wrong += (c.m - c.mc);
-      rows.push({ name: set.name + ' · امتحان ' + ex.n, mc: c.mc, m: c.m, ec: c.ec, ep: c.ep, e: c.e, p: p });
+      n++;
+      if (c.answered) sum += p;
+      wrong += (c.mw + c.eg);
+      unans += c.unanswered;
+      rows.push({ name: set.name + ' · امتحان ' + ex.n, mc: c.mc, m: c.m, ec: c.ec, ep: c.ep, e: c.e, p: p, answered: c.answered });
     }
   }
   var avg = n ? Math.round(sum / n) : 0;
@@ -2621,6 +2646,7 @@ function tgHomeStats(){
   setText('hsExams', n);
   setText('hsAvg', n ? avg + '%' : '0%');
   setText('hsWrong', wrong);
+  setText('hsUnanswered', unans);
   setText('hsLevel', n ? tgLevelWord(avg) : '\u2014');
 
   var box = document.getElementById('hsExamRows');
