@@ -2450,17 +2450,10 @@ function tgQuestionHTML(q, s){
     }
   } else {
     var txt = s.t[q.n] || '';
-    var rev = !!s.r[q.n] || finished;
     h += '<textarea class="q-write" data-txt="' + q.n + '"' + (finished ? ' readonly' : '') + '>' + tgEsc(txt) + '</textarea>';
-    if (!finished) {
-      h += '<div class="q-foot"><button class="ans-btn" data-ans="' + q.n + '"' +
-           ((txt.replace(/\s/g, '').length || rev) ? '' : ' disabled') + '>الإجابة النموذجية</button></div>';
-    }
-    var g = s.g[q.n];
-    if (finished && g && g.why) {
-      h += '<div class="why-box">' + tgEsc(g.why) + '</div>';
-    }
-    if (rev) {
+    if (finished) {
+      var g = s.g[q.n];
+      if (g && g.why) h += '<div class="why-box">' + tgEsc(g.why) + '</div>';
       h += '<div class="ans-box"><span class="ans-lbl">الإجابة النموذجية</span>' + tgEsc(q.a) + '</div>';
     }
   }
@@ -2719,16 +2712,6 @@ function tgClosest(el, attr){
         return;
       }
 
-      var ans = tgClosest(e.target, 'data-ans');
-      if (ans && !ans.disabled) {
-        var qn = parseInt(ans.getAttribute('data-ans'), 10);
-        var st = tgSt(tgCurSet, tgCurExam);
-        st.r[qn] = 1;
-        tgSave();
-        renderExam(tgCurSet, tgCurExam);
-        return;
-      }
-
       if (tgClosest(e.target, 'data-finish')) {
         tgFinish(tgCurSet, tgCurExam);
         return;
@@ -2746,8 +2729,6 @@ function tgClosest(el, attr){
       var qn = parseInt(ta.getAttribute('data-txt'), 10);
       st.t[qn] = ta.value;
       tgSave();
-      var btn = ta.parentNode.querySelector('[data-ans]');
-      if (btn) btn.disabled = !ta.value.replace(/\s/g, '').length;
     });
   }
 
