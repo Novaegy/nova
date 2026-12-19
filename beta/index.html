@@ -268,6 +268,8 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 }
 .bubble.typing{display:flex;align-items:center;gap:5px;padding:14px 16px}
 .bubble.typing i{width:6px;height:6px;border-radius:50%;background:#c9c9cf;display:block}
+.bubble.img{padding:4px;background:transparent;border:0;box-shadow:none}
+.bubble-img{display:block;max-width:210px;width:100%;height:auto;border-radius:14px}
 .nova-src{display:inline-block;margin-top:6px;font-size:11.5px;line-height:1.4;color:inherit;opacity:.78;text-decoration:none;border-bottom:1px dotted currentColor}
 .nova-src:hover,.nova-src:focus-visible{opacity:1}
 
@@ -1542,6 +1544,72 @@ html[data-motion="off"] *::after{
 
   if (sendBtn) sendBtn.addEventListener("click", send);
 
+  /* ---------- إرفاق صورة ---------- */
+  var plusBtn = document.getElementById("plusBtn");
+  var pickEl = null;
+
+  function shrinkPhoto(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var side = Math.min(img.width, img.height);
+        var size = Math.min(900, side);
+        var c = document.createElement("canvas");
+        c.width = c.height = size;
+        var g = c.getContext("2d");
+        g.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, size, size);
+        try { cb(c.toDataURL("image/jpeg", 0.82)); } catch (e) { cb(null); }
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function attachPhoto(file) {
+    if (!file) { return; }
+    shrinkPhoto(file, function (data) {
+      if (!data) {
+        if (window.NovaToast) { window.NovaToast(arNow() ? "الصورة مش مقروءة، جرب صورة تانية." : "Couldn't read that photo, try another one."); }
+        return;
+      }
+      addImage(data);
+      var host = document.getElementById("messages");
+      if (host && window.NovaAnim && window.NovaAnim.appendBubble) {
+        window.NovaAnim.appendBubble(host, "me", "", data);
+      }
+      var greet = document.getElementById("greet");
+      if (greet && !greet.classList.contains("gone")) {
+        greet.classList.add("gone");
+        setTimeout(function () { if (greet.parentNode) { greet.parentNode.removeChild(greet); } }, 380);
+      }
+      var bg = document.querySelector(".bg");
+      if (bg) { bg.classList.add("dim"); }
+      var stage = document.getElementById("stage");
+      if (stage) { stage.classList.add("chatting"); }
+    });
+  }
+
+  if (plusBtn) {
+    plusBtn.addEventListener("click", function () {
+      if (!pickEl) {
+        pickEl = document.createElement("input");
+        pickEl.type = "file";
+        pickEl.accept = "image/*";
+        pickEl.style.display = "none";
+        document.body.appendChild(pickEl);
+        pickEl.addEventListener("change", function () {
+          var f = pickEl.files && pickEl.files[0];
+          pickEl.value = "";
+          attachPhoto(f);
+        });
+      }
+      pickEl.click();
+    });
+  }
+
   /* ---------- images panel ---------- */
   var imagesPanel = document.getElementById("imagesPanel");
   var imagesBack  = document.getElementById("imagesBack");
@@ -1560,9 +1628,17 @@ html[data-motion="off"] *::after{
     try { localStorage.setItem("nova.images", JSON.stringify(arr)); } catch (e) {}
   }
 
+  var MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  var MONTHS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function arNow() {
+    try {
+      if (window.NovaSettings && window.NovaSettings.lang) { return window.NovaSettings.lang() === "ar"; }
+      return (localStorage.getItem("nova.lang") || "ar") === "ar";
+    } catch (e) { return true; }
+  }
   function fmtDate(ts) {
     var d = new Date(ts);
-    var m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var m = arNow() ? MONTHS_AR : MONTHS_EN;
     return d.getDate() + " " + m[d.getMonth()] + " " + d.getFullYear();
   }
 
@@ -1692,12 +1768,13 @@ html[data-motion="off"] *::after{
   function ago(ts) {
     var d = Date.now() - ts;
     var m = Math.floor(d / 60000);
-    if (m < 1) { return "now"; }
-    if (m < 60) { return m + "m"; }
+    var ar = arNow();
+    if (m < 1) { return ar ? "الآن" : "now"; }
+    if (m < 60) { return m + (ar ? "د" : "m"); }
     var h = Math.floor(m / 60);
-    if (h < 24) { return h + "h"; }
+    if (h < 24) { return h + (ar ? "س" : "h"); }
     var dd = Math.floor(h / 24);
-    if (dd < 7) { return dd + "d"; }
+    if (dd < 7) { return dd + (ar ? "ي" : "d"); }
     return fmtDate(ts);
   }
   function tileStyle(c) {
@@ -1997,6 +2074,8 @@ html[data-motion="off"] *::after{
   var pcSend  = document.getElementById("pcSend");
   var pcId    = null;
   var pcStore = {};
+  try { pcStore = JSON.parse(localStorage.getItem("nova.pc") || "{}") || {}; } catch (e) { pcStore = {}; }
+  function savePC() { try { localStorage.setItem("nova.pc", JSON.stringify(pcStore)); } catch (e) {} }
 
   function renderPC() {
     var pr = getProject(pcId);
@@ -2051,6 +2130,7 @@ html[data-motion="off"] *::after{
     if (!pr) { return; }
     pcStore[pcId] = pcStore[pcId] || [];
     pcStore[pcId].push({ who: who, text: text, ts: Date.now() });
+    savePC();
     pr.ts = Date.now();
     saveProject(pr);
     renderPC();
@@ -2382,7 +2462,14 @@ html[data-motion="off"] *::after{
   function paintGreeting() {
     var t = document.getElementById("greetTitle");
     if (!t) return;
-    var name = (window.NOVA_USER || "Malek");
+    var name = (window.NOVA_USER || "");
+    if (!name) {
+      try {
+        var acc = JSON.parse(localStorage.getItem("nova.account.v1") || "null");
+        if (acc && acc.name) { name = String(acc.name).trim().split(/\s+/)[0]; }
+      } catch (e) {}
+    }
+    if (!name) { name = "Malek"; }
     t.textContent = greeting() + ", " + name + ".";
   }
 
@@ -2419,14 +2506,24 @@ html[data-motion="off"] *::after{
   }
 
   /* ---------- bubbles ---------- */
-  function appendBubble(host, who, text) {
+  function appendBubble(host, who, text, img) {
     var row = document.createElement("div");
     row.className = "row " + (who === "me" ? "me" : "nova");
 
     var b = document.createElement("div");
     b.className = "bubble";
-    if (/[\u0600-\u06FF]/.test(text)) { b.setAttribute("dir", "rtl"); }
-    b.textContent = text;
+    if (img) {
+      b.classList.add("img");
+      var im = document.createElement("img");
+      im.className = "bubble-img";
+      im.src = img;
+      im.alt = "";
+      b.appendChild(im);
+    }
+    if (text) {
+      if (/[\u0600-\u06FF]/.test(text)) { b.setAttribute("dir", "rtl"); }
+      b.appendChild(document.createTextNode(text));
+    }
 
     if (who !== "me" && window.NovaCustomize && window.NovaCustomize.avatar) {
       var A = window.NovaCustomize.avatar();
@@ -2619,7 +2716,22 @@ html[data-motion="off"] *::after{
     ["Small", "صغير"],
     ["Normal", "عادي"],
     ["Large", "كبير"],
-    ["Largest", "كبير جدًا"]
+    ["Largest", "كبير جدًا"],
+    ["Add", "إضافة"],
+    ["Edit", "تعديل"],
+    ["Done", "تم"],
+    ["No instructions yet", "مفيش تعليمات لسه"],
+    ["No tasks yet", "مفيش تاسكات لسه"],
+    ["Files", "ملفات"],
+    ["No files yet", "مفيش ملفات لسه"],
+    ["ask nova", "ابعت لـ Nova"],
+    ["now", "الآن"],
+    ["Voice", "الصوت"],
+    ["Send", "إرسال"],
+    ["Attach", "إرفاق"],
+    ["Menu", "القائمة"],
+    ["Back", "رجوع"],
+    ["Clear project", "إلغاء المشروع"]
   ];
   var PRE_EN2AR = [
     ["Good morning, ", "صباح الخير، "],
@@ -2663,6 +2775,8 @@ html[data-motion="off"] *::after{
     var nodes = root.querySelectorAll("*");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
+      /* كلام المستخدم وكلام Nova مايتترجمش أبدًا */
+      if (el.closest && el.closest("#messages,.pc-body,.bubble,.pc-b")) { continue; }
       for (var j = 0; j < el.childNodes.length; j++) {
         var n = el.childNodes[j];
         if (n.nodeType === 3) {
@@ -2676,6 +2790,12 @@ html[data-motion="off"] *::after{
           var rp = tr(ph);
           if (rp !== null) { el.setAttribute("placeholder", rp); }
         }
+      }
+      /* أسماء الأزرار اللي قارئ الشاشة بيقراها */
+      var al = el.getAttribute("aria-label");
+      if (al) {
+        var ra = tr(al);
+        if (ra !== null) { el.setAttribute("aria-label", ra); }
       }
     }
   }
@@ -2775,8 +2895,11 @@ html[data-motion="off"] *::after{
     try { var a = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
   function chatCount() {
-    var n = 0, ps = arr("nova.projects");
-    for (var i = 0; i < ps.length; i++) { n += (ps[i].msgs || []).length; }
+    var n = 0, cs = arr("nova.chats");
+    for (var i = 0; i < cs.length; i++) { n += (cs[i].msgs || []).length; }
+    var pcs = {};
+    try { pcs = JSON.parse(localStorage.getItem("nova.pc") || "{}") || {}; } catch (e) { pcs = {}; }
+    for (var k in pcs) { if (pcs.hasOwnProperty(k)) { n += (pcs[k] || []).length; } }
     return n;
   }
   function paintWipe() {
@@ -2820,8 +2943,9 @@ html[data-motion="off"] *::after{
       } catch (e) {}
       wipe.hidden = true;
       paintSize();
-      try { window.NovaImages && window.NovaImages.render && window.NovaImages.render(); } catch (e) {}
+      try { if (window.NovaImages && window.NovaImages.render) { window.NovaImages.render(); } } catch (e) {}
       try { window.NovaProjects && window.NovaProjects.open && window.NovaProjects.close && window.NovaProjects.close(); } catch (e) {}
+      setTimeout(function () { try { location.reload(); } catch (e) {} }, 400);
     });
   }
   if (sendB) {
@@ -2834,11 +2958,10 @@ html[data-motion="off"] *::after{
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(body); }
       } catch (e) {}
-      if (note) {
-        var old = note.textContent;
-        note.textContent = lang === "ar" ? "لو الميل مفتحش، الرسالة اتنسخت — الصقها وابعت." : "If mail did not open, the message was copied. Paste and send.";
-        setTimeout(function () { note.textContent = old; }, 4000);
-      }
+      var msgOk = (lang === "ar")
+        ? "لو الميل مفتحش، الرسالة اتنسخت — الصقها وابعت."
+        : "If mail did not open, the message was copied. Paste and send.";
+      if (window.NovaToast) { window.NovaToast(msgOk); }
     });
   }
 
@@ -3477,8 +3600,8 @@ html[data-motion="off"] *::after{
           '<span class="acc-sub">' + T("Nova بتحفظ شاتاتك على جهازك عشان تفتكرك.", "Nova keeps your chats on this device so she remembers you.") + '</span></div>' +
           '<button class="sw' + (acc.privacy ? " on" : "") + '" id="accPriv"><i></i></button></div>' +
         '<div class="acc-row col">' +
-          '<div class="acc-k">Improve Nova for everyone' +
-            '<span class="acc-sub">Nova can use your data for training to talk with people</span></div>' +
+          '<div class="acc-k">' + T("حسّن Nova للكل", "Improve Nova for everyone") +
+            '<span class="acc-sub">' + T("Nova تقدر تستخدم بياناتك في التدريب عشان تعرف تتكلم مع الناس", "Nova can use your data for training to talk with people") + '</span></div>' +
           '<div class="acc-pair">' +
             '<button class="acc-pick' + (acc.train === "ok" ? " on" : "") + '" data-train="ok">' + T("موافق", "Agree") + '</button>' +
             '<button class="acc-pick' + (acc.train === "no" ? " on" : "") + '" data-train="no">' + T("أرفض", "Refuse") + '</button>' +
@@ -3791,10 +3914,10 @@ html[data-motion="off"] *::after{
     write(a);
   }
 
-  function push(who, text) {
-    if (!text) { return; }
+  function push(who, text, img) {
+    if (!text && !img) { return; }
     var c = current();
-    c.msgs.push({ who: who, text: String(text), ts: Date.now() });
+    c.msgs.push({ who: who, text: String(text || ""), img: img || "", ts: Date.now() });
     c.ts = Date.now();
     if (!c.title && who === "me") {
       var t = String(text).replace(/\s+/g, " ").trim();
@@ -3849,7 +3972,7 @@ html[data-motion="off"] *::after{
     var add = (window.NovaAnim && window.NovaAnim.appendBubble) ? window.NovaAnim.appendBubble : null;
     if (!add) { return; }
     for (var i = 0; i < c.msgs.length; i++) {
-      add(host, c.msgs[i].who, c.msgs[i].text);
+      add(host, c.msgs[i].who, c.msgs[i].text, c.msgs[i].img);
     }
     host.scrollTop = host.scrollHeight;
   }
@@ -3858,9 +3981,9 @@ html[data-motion="off"] *::after{
     var A = window.NovaAnim;
     if (!A || !A.appendBubble || A.__chats) { return; }
     var orig = A.appendBubble;
-    A.appendBubble = function (h, who, text) {
+    A.appendBubble = function (h, who, text, img) {
       var row = orig.apply(this, arguments);
-      try { push(who, text); } catch (e) {}
+      try { push(who, text, img); } catch (e) {}
       return row;
     };
     A.__chats = true;
@@ -4787,7 +4910,7 @@ html[data-motion="off"] *::after{
   var micBtn = document.getElementById("micBtn");
   var input  = document.getElementById("input");
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, listening = false;
+  var rec = null, listening = false, heard = false, manual = false, stallT = 0;
 
   function micPaint(on) {
     if (!micBtn) { return; }
@@ -4797,55 +4920,107 @@ html[data-motion="off"] *::after{
 
   function micError(code) {
     if (code === "not-allowed" || code === "service-not-allowed") {
-      toast(T("\u0625\u0630\u0646 \u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0642\u0641\u0648\u0644. \u0627\u0633\u0645\u062d \u0628\u064a\u0647 \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0648\u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+      toast(T("إذن المايك مقفول. اسمح بيه من المتصفح وجرب تاني.",
               "Microphone permission is off. Allow it in the browser and try again."));
     } else if (code === "no-speech") {
-      toast(T("\u0645\u0633\u0645\u0639\u062a\u0634 \u062d\u0627\u062c\u0629\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+      toast(T("مسمعتش حاجة، جرب تاني.",
               "I didn't hear anything. Try again."));
     } else if (code === "audio-capture") {
-      toast(T("\u0645\u0634 \u0644\u0627\u0642\u064a \u0645\u0627\u064a\u0643 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632.",
+      toast(T("مش لاقي مايك على الجهاز.",
               "No microphone found on this device."));
     } else if (code === "network") {
-      toast(T("\u0627\u0644\u0646\u062a \u0648\u0642\u0639 \u0641 \u0627\u0644\u0646\u0635\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+      toast(T("النت وقع ف النص، جرب تاني.",
               "The connection dropped. Try again."));
+    } else if (code === "language-not-supported" || code === "bad-grammar") {
+      toast(T("المايك في المتصفح ده مش بيدعم العربي. تقدر تكتب اللي عايزه عادي.",
+              "This browser's microphone doesn't support Arabic. You can type instead."));
+    } else if (code === "silent") {
+      toast(T("المايك مش سامع، جرب تاني.",
+              "The microphone isn't picking anything up. Try again."));
     } else {
-      toast(T("\u0627\u0644\u0635\u0648\u062a \u0645\u0634 \u0634\u063a\u0627\u0644 \u062f\u0644\u0648\u0642\u062a\u064a\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.",
+      toast(T("الصوت مش شغال دلوقتي، جرب تاني.",
               "Voice isn't working right now. Try again."));
     }
   }
 
   function stopListening() {
+    manual = true;
     listening = false;
     micPaint(false);
+    clearTimeout(stallT);
     if (rec) { try { rec.stop(); } catch (e) {} }
+  }
+
+  function buildRec() {
+    rec = new SR();
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = function () {
+      listening = true;
+      manual = false;
+      micPaint(true);
+    };
+    rec.onresult = function (e) {
+      heard = true;
+      clearTimeout(stallT);
+      var txt = "";
+      for (var i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript; }
+      if (input) {
+        input.value = txt.replace(/\s+/g, " ").trim();
+        try { input.dispatchEvent(new Event("input", { bubbles: true })); } catch (er) {}
+      }
+    };
+    rec.onerror = function (e) {
+      var code = (e && e.error) ? e.error : "";
+      clearTimeout(stallT);
+      listening = false;
+      micPaint(false);
+      if (code === "aborted") { return; }
+      if (code === "no-speech" && manual) { return; }
+      micError(code);
+    };
+    rec.onend = function () {
+      clearTimeout(stallT);
+      listening = false;
+      micPaint(false);
+      /* لو المتصفح قفل من غير ما يسمع حاجة ولا يقول سبب */
+      if (!heard && !manual) { micError("no-speech"); }
+      manual = false;
+      heard = false;
+    };
   }
 
   function startListening() {
     if (!SR) {
-      toast(T("\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0634 \u0645\u062a\u0627\u062d \u0641\u064a \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u062f\u0647.",
-              "Voice input isn't available in this browser."));
+      toast(T("المايك مش متاح في المتصفح ده، تقدر تكتب عادي.",
+              "Voice input isn't available in this browser, you can type instead."));
       return;
     }
     if (listening) { stopListening(); return; }
     if (!rec) {
-      rec = new SR();
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.onstart = function () { listening = true; micPaint(true); };
-      rec.onresult = function (e) {
-        var txt = "";
-        for (var i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript; }
-        if (input) {
-          input.value = txt.replace(/\s+/g, " ").trim();
-          try { input.dispatchEvent(new Event("input", { bubbles: true })); } catch (er) {}
-        }
-      };
-      rec.onerror = function (e) { micError(e && e.error ? e.error : ""); };
-      rec.onend = function () { listening = false; micPaint(false); };
+      try { buildRec(); } catch (e) { toast(T("المايك مش متاح في المتصفح ده، تقدر تكتب عادي.",
+              "Voice input isn't available in this browser, you can type instead.")); return; }
     }
     rec.lang = isAr() ? "ar-EG" : "en-US";
+    heard = false;
+    manual = false;
+    listening = true;
+    micPaint(true);
     try { if (synth) { synth.cancel(); } } catch (e) {}
-    try { rec.start(); } catch (e) { micError("start"); }
+    /* لو مفيش أي رد من المتصفح، بنقول للمستخدم بدل ما نفضل ساكتين */
+    clearTimeout(stallT);
+    stallT = setTimeout(function () {
+      if (listening && !heard) { stopListening(); micError("silent"); }
+    }, 7000);
+    try {
+      rec.start();
+    } catch (e) {
+      listening = false;
+      micPaint(false);
+      clearTimeout(stallT);
+      toast(T("الصوت مش شغال دلوقتي، جرب تاني.", "Voice isn't working right now. Try again."));
+    }
   }
 
   if (micBtn) { micBtn.addEventListener("click", startListening); }
@@ -4895,6 +5070,7 @@ html[data-motion="off"] *::after{
   init();
 
   window.NovaSpeak = speak;
+  window.NovaToast = toast;
   window.NovaA11y = {
     motionOff: function () { return motionOff; },
     speak: speak,
