@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>cast perf</title>
+<style>html,body{margin:0;background:#0f1317;color:#e8f0f4;font:12px/1.4 ui-monospace,Menlo,monospace;overflow:hidden}
+#panel{position:absolute;left:0;top:0;right:0;z-index:9;background:rgba(6,10,14,.9);padding:8px 10px;white-space:pre-wrap;max-height:100%;overflow:auto}
+canvas{display:block}</style></head><body>
+<div id="panel">loading model...</div>
+<script src="three128.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="SkeletonUtils.js"></script>
+<script>
+(function () {
+  var P = document.getElementById('panel');
+  function say(s) { P.textContent = s; }
+  var W = window.innerWidth, H = window.innerHeight;
+  var r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = false;
+  document.body.appendChild(r.domElement);
+  var sc = new THREE.Scene(); sc.background = new THREE.Color(0x1d262d);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x445055, 1.15));
+  var dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(3, 6, 4); sc.add(dl);
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x8a8f94 }));
+  floor.rotation.x = -Math.PI / 2; sc.add(floor);
+  var cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 120);
+  cam.position.set(0, 1.55, 6.5); cam.lookAt(0, 1.0, 0);
+
+  var gl = r.getContext();
+  var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  var head = [
+    'WebGL ' + gl.getParameter(gl.VERSION),
+    'GPU ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'masked'),
+    'dpr ' + (window.devicePixelRatio || 1) + '  screen ' + screen.width + 'x' + screen.height,
+    'viewport ' + W + 'x' + H
+  ].join('\n');
+
+  var load = new THREE.GLTFLoader();
+  load.load('soldier.glb', function (g) {
+    var src = g.scene, clip = g.animations[0];
+    var tris = 0;
+    src.traverse(function (o) { if (o.isMesh) { var i = o.geometry.index; tris += (i ? i.count : o.geometry.attributes.position.count) / 3; } });
+    var counts = [4, 8, 12, 16, 24], out = [];
+    var live = [];
+    function clear() { live.forEach(function (o) { sc.remove(o.root); }); live = []; }
+    function add(n) {
+      for (var k = 0; k < n; k++) {
+        var root = THREE.SkeletonUtils.clone(src);
+        var col = k % 5, row = Math.floor(k / 5);
+        root.position.set(-2.4 + col * 1.2, 0, -row * 1.4);
+        root.rotation.y = Math.PI;
+        sc.add(root);
+        var mx = new THREE.AnimationMixer(root);
+        mx.clipAction(clip).play();
+        mx.setTime(k * 0.37);
+        live.push({ root: root, mx: mx });
+      }
+    }
+    var FR = 40;
+    counts.forEach(function (n) {
+      clear(); add(n);
+      var t0 = performance.now();
+      for (var f = 0; f < FR; f++) {
+        for (var q = 0; q < live.length; q++) live[q].mx.update(0.016);
+        r.render(sc, cam);
+      }
+      var ms = (performance.now() - t0) / FR;
+      out.push(n + ' people: ' + (1000 / ms).toFixed(1) + ' fps  ' + ms.toFixed(1) + ' ms  draws ' + r.info.render.calls + '  tris ' + r.info.render.triangles);
+      say(head + '\nmodel ' + Math.round(tris) + ' tris each\n\n' + out.join('\n') + '\n\nrunning ' + n + '...');
+    });
+    clear();
+    say(head + '\nmodel ' + Math.round(tris) + ' tris each\n\n' + out.join('\n') + '\n\nDONE - send this screen back');
+  }, function (e) { say('load error ' + (e && e.message || e)); }, function (e) {
+    if (e && e.loaded && e.total) say('loading ' + Math.round(e.loaded / e.total * 100) + '%');
+  });
+})();
+</script></body></html>
