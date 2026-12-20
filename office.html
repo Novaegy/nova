@@ -8,25 +8,10 @@
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#cfcac2; }
   #stage { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); transform-origin:50% 50%; overflow:hidden; }
   #stage canvas { display:block; touch-action:none; }
-  .stick { position:absolute; bottom:22px; width:144px; height:144px; border-radius:50%;
-    background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.32);
-    box-shadow:inset 0 0 26px rgba(255,255,255,0.10); touch-action:none;
-    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
-  #stick1 { left:26px; }
-  #stick2 { right:26px; }
-  .knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px;
-    border-radius:50%; background:rgba(255,255,255,0.70); box-shadow:0 4px 14px rgba(0,0,0,0.22);
-    pointer-events:none; }
-  .glyph { position:absolute; left:0; right:0; top:50%; margin-top:-9px; text-align:center;
-    font:600 16px/18px -apple-system,"Segoe UI",Roboto,sans-serif; color:rgba(255,255,255,0.55);
-    pointer-events:none; }
 </style>
 </head>
 <body>
-<div id="stage">
-  <div id="stick1" class="stick"><div id="knob1" class="knob"></div></div>
-  <div id="stick2" class="stick"><div id="knob2" class="knob"></div><div class="glyph">&#8597;</div></div>
-</div>
+<div id="stage"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function () {
@@ -48,7 +33,7 @@
   if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
-  document.getElementById("stage").insertBefore(renderer.domElement, document.getElementById("stick1"));
+  document.getElementById("stage").appendChild(renderer.domElement);
 
   // ---------- lights ----------
   var ambient = new THREE.AmbientLight(0xfff6ec, 0.17);
@@ -85,8 +70,8 @@
   }
 
   var MAT = {
-    wall:      std(0xd6cfc4, 0.95),
-    wallDark:  std(0xc4beb4, 0.95),
+    wall:      std(0xc0b9ac, 0.95),
+    wallDark:  std(0xaba599, 0.95),
     ceiling:   new THREE.MeshStandardMaterial({ color: col(0xe4e1da), roughness: 0.95, emissive: col(0x3a3630), emissiveIntensity: 1 }),
     ceilLit:   new THREE.MeshStandardMaterial({ color: col(0xe8e5de), roughness: 0.95, emissive: col(0x3a3630), emissiveIntensity: 1 }),
     concrete:  std(0x86868a, 0.95),
@@ -451,6 +436,232 @@
     scene.add(g);
   })();
 
+  // ---------- a live news board, shared by every screen in the office ----------
+  var newsFeed = (function () {
+    var W = 768, H = 432;
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var cx = cv.getContext("2d");
+    var tex = new THREE.CanvasTexture(cv);
+    if (tex.encoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+    var stories = [
+      "WARSHA opens the new studio floor in Cairo",
+      "Nine teams move in as the workshop reopens",
+      "Design week: the doors open on Sunday",
+      "Late buying lifts the index for a third day"
+    ];
+    var ticker = "WARSHA NEWS   \u2022   CAIRO   \u2022   MARKETS CLOSE HIGHER   \u2022   DESIGN WEEK OPENS SUNDAY   \u2022   THE STUDIO FLOOR IS FULL   \u2022   ";
+    var tickW = 0, last = -99;
+
+    function wrap(text, x, y, maxW, lh) {
+      var words = text.split(" "), line = "", yy = y;
+      for (var i = 0; i < words.length; i++) {
+        var test = line ? line + " " + words[i] : words[i];
+        if (cx.measureText(test).width > maxW && line) {
+          cx.fillText(line, x, yy);
+          line = words[i];
+          yy += lh;
+        } else line = test;
+      }
+      if (line) cx.fillText(line, x, yy);
+    }
+
+    function draw(t) {
+      var story = Math.floor(t / 6) % stories.length;
+      cx.fillStyle = "#0e1012";
+      cx.fillRect(0, 0, W, H);
+
+      // top bar
+      cx.fillStyle = "#171a1d";
+      cx.fillRect(0, 0, W, 62);
+      cx.textBaseline = "middle";
+      cx.textAlign = "left";
+      cx.fillStyle = "#f2f2ef";
+      cx.font = "700 30px Helvetica, Arial, sans-serif";
+      cx.fillText("WARSHA", 26, 33);
+      cx.fillStyle = "#8b9096";
+      cx.font = "500 17px Helvetica, Arial, sans-serif";
+      cx.fillText("NEWS", 172, 34);
+
+      cx.fillStyle = (Math.floor(t * 1.4) % 2) ? "#d9a13a" : "#6d5220";
+      cx.beginPath();
+      cx.arc(W - 152, 32, 7, 0, Math.PI * 2);
+      cx.fill();
+      cx.fillStyle = "#dcdcd8";
+      cx.font = "700 18px Helvetica, Arial, sans-serif";
+      cx.fillText("LIVE", W - 134, 33);
+
+      var d = new Date();
+      var hh = d.getHours(), mm = d.getMinutes();
+      cx.fillStyle = "#9aa0a6";
+      cx.font = "500 18px Helvetica, Arial, sans-serif";
+      cx.textAlign = "right";
+      cx.fillText((hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm, W - 26, 33);
+      cx.textAlign = "left";
+
+      // picture block
+      cx.fillStyle = "#23262a";
+      cx.fillRect(W - 268, 88, 240, 196);
+      cx.save();
+      cx.beginPath();
+      cx.rect(W - 268, 88, 240, 196);
+      cx.clip();
+      cx.strokeStyle = "#3a3f45";
+      cx.lineWidth = 2;
+      for (var i = -4; i < 12; i++) {
+        cx.beginPath();
+        cx.moveTo(W - 268 + i * 26, 284);
+        cx.lineTo(W - 268 + i * 26 + 150, 88);
+        cx.stroke();
+      }
+      cx.restore();
+      cx.fillStyle = "#4b5057";
+      cx.fillRect(W - 268, 88, 240, 7);
+
+      // headline
+      cx.fillStyle = "#f4f4f1";
+      cx.font = "700 40px Helvetica, Arial, sans-serif";
+      cx.textBaseline = "top";
+      wrap(stories[story], 26, 94, W - 330, 48);
+
+      // standfirst
+      cx.fillStyle = "#c3c7cc";
+      cx.font = "500 20px Helvetica, Arial, sans-serif";
+      wrap("The floor is open, the teams are in, and the first reviews are already on the wall.", 26, 232, W - 330, 27);
+
+      // ticker
+      cx.fillStyle = "#1b1e22";
+      cx.fillRect(0, H - 58, W, 58);
+      cx.fillStyle = "#d9a13a";
+      cx.fillRect(0, H - 58, 9, 58);
+      cx.save();
+      cx.beginPath();
+      cx.rect(0, H - 58, W, 58);
+      cx.clip();
+      cx.fillStyle = "#eceae4";
+      cx.font = "600 24px Helvetica, Arial, sans-serif";
+      cx.textBaseline = "middle";
+      if (!tickW) tickW = cx.measureText(ticker).width;
+      var off = (t * 95) % tickW;
+      cx.fillText(ticker, -off, H - 28);
+      cx.fillText(ticker, -off + tickW, H - 28);
+      cx.restore();
+    }
+
+    draw(0);
+    tex.needsUpdate = true;
+
+    return {
+      tex: tex,
+      update: function (t) {
+        if (t - last < 0.13) return;
+        last = t;
+        draw(t);
+        tex.needsUpdate = true;
+      }
+    };
+  })();
+
+  var SCREEN_NEWS = new THREE.MeshBasicMaterial({ map: newsFeed.tex });
+
+  // ---------- wall graphics: monochrome, restrained ----------
+  function graphicPlane(w, h, draw, x, y, z, ry) {
+    var px = 1024, py = Math.max(64, Math.round(1024 * h / w));
+    var c = document.createElement("canvas");
+    c.width = px; c.height = py;
+    var g2 = c.getContext("2d");
+    draw(g2, px, py);
+    var t = new THREE.CanvasTexture(c);
+    if (t.encoding !== undefined) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, metalness: 0.0 })
+    );
+    m.position.set(x, y, z);
+    m.rotation.y = ry || 0;
+    scene.add(m);
+    return m;
+  }
+
+  (function wallGraphics() {
+    // the wordmark, on a charcoal panel facing you when you walk in
+    graphicPlane(6.6, 2.0, function (c, w, h) {
+      c.fillStyle = "#232527";
+      c.fillRect(0, 0, w, h);
+      c.textBaseline = "alphabetic";
+      c.fillStyle = "#f1f0ec";
+      c.font = "700 " + Math.round(h * 0.46) + "px Helvetica, Arial, sans-serif";
+      c.fillText("WARSHA", w * 0.055, h * 0.63);
+      c.fillStyle = "#4c5055";
+      c.fillRect(w * 0.055, h * 0.69, w * 0.52, Math.max(2, h * 0.007));
+      c.fillStyle = "#9a9ea3";
+      c.font = "500 " + Math.round(h * 0.062) + "px Helvetica, Arial, sans-serif";
+      c.fillText("WORKSHOP   /   CAIRO   /   FLOOR 04", w * 0.06, h * 0.84);
+    }, 2.0, 2.55, HD - 0.16, Math.PI);
+    box(6.6, 2.0, 0.14, MAT.black, 2.0, 2.55, HD - 0.08);   // the panel is mounted proud of the wall
+
+    // a typographic mark further along the east wall
+    graphicPlane(1.7, 2.2, function (c, w, h) {
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = "#24262a";
+      c.textBaseline = "alphabetic";
+      c.font = "700 " + Math.round(w * 0.92) + "px Helvetica, Arial, sans-serif";
+      c.fillText("04", w * 0.02, h * 0.62);
+      c.fillStyle = "#3c3f44";
+      c.fillRect(w * 0.04, h * 0.7, w * 0.86, Math.max(2, h * 0.008));
+      c.fillStyle = "#4a4e53";
+      c.font = "500 " + Math.round(w * 0.075) + "px Helvetica, Arial, sans-serif";
+      c.fillText("LEVEL  FOUR", w * 0.04, h * 0.78);
+    }, HW - 0.05, 2.3, -4.4, -Math.PI / 2);
+
+    // a charcoal panel composition on the east wall
+    graphicPlane(3.4, 2.0, function (c, w, h) {
+      c.fillStyle = "#1f2124";
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = "#2c2f33";
+      c.fillRect(w * 0.05, h * 0.07, w * 0.42, h * 0.5);
+      c.fillStyle = "#101113";
+      c.fillRect(w * 0.51, h * 0.07, w * 0.44, h * 0.22);
+      c.fillStyle = "#3a3e43";
+      c.fillRect(w * 0.05, h * 0.62, w * 0.9, Math.max(2, h * 0.016));
+      for (var i = 0; i < 9; i++) {
+        c.fillStyle = i % 3 === 0 ? "#4a4f55" : "#2a2d31";
+        c.fillRect(w * (0.52 + i * 0.05), h * 0.37, Math.max(1, w * 0.006), h * 0.2);
+      }
+      c.textBaseline = "alphabetic";
+      c.fillStyle = "#e9e7e1";
+      c.font = "700 " + Math.round(h * 0.11) + "px Helvetica, Arial, sans-serif";
+      c.fillText("NOVA", w * 0.05, h * 0.93);
+      c.fillStyle = "#9aa0a6";
+      c.font = "500 " + Math.round(h * 0.06) + "px Helvetica, Arial, sans-serif";
+      c.fillText("STUDIO   /   04", w * 0.26, h * 0.925);
+    }, HW - 0.05, 2.35, -9.0, -Math.PI / 2);
+
+    // a tall plate by the entrance
+    graphicPlane(1.5, 2.4, function (c, w, h) {
+      c.fillStyle = "#232528";
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = "#e8e6e0";
+      for (var i = 0; i < 4; i++) c.fillRect(w * 0.12, h * (0.09 + i * 0.05), w * 0.76, Math.max(2, h * 0.013));
+      c.fillStyle = "#0e0f10";
+      c.fillRect(w * 0.12, h * 0.4, w * 0.76, h * 0.34);
+      c.fillStyle = "#e8e6e0";
+      c.textBaseline = "alphabetic";
+      c.font = "700 " + Math.round(w * 0.44) + "px Helvetica, Arial, sans-serif";
+      c.fillText("01", w * 0.15, h * 0.68);
+      c.font = "500 " + Math.round(w * 0.085) + "px Helvetica, Arial, sans-serif";
+      c.fillText("ENTRANCE", w * 0.12, h * 0.9);
+    }, 8.9, 2.5, HD - 0.05, Math.PI);
+
+    // black skirting, so the walls read as built, not painted on
+    box(15.9, 0.14, 0.05, MAT.black, 3.05, 0.07, HD - 0.03);
+    box(0.05, 0.14, ROOM_D, MAT.black, HW - 0.03, 0.07, 0);
+    box(0.05, 0.14, HD + 3.6, MAT.black, -HW + 0.03, 0.07, -3.7);
+  })();
+
   // ---------- wall decor ----------
   (function decor() {
     var board = new THREE.Group();
@@ -461,6 +672,10 @@
 
     var tv = new THREE.Group();
     inGroup(tv, 0.07, 0.82, 1.35, MAT.screen, 0, 0, 0);
+    var tvScr = new THREE.Mesh(new THREE.PlaneGeometry(1.27, 0.75), SCREEN_NEWS);
+    tvScr.rotation.y = Math.PI / 2;
+    tvScr.position.set(0.045, 0, 0);
+    tv.add(tvScr);
     tv.position.set(-HW + 0.1, 1.95, -0.4);
     scene.add(tv);
   })();
@@ -468,15 +683,44 @@
   // ---------- doors ----------
   function buildDoor(x, z, ry) {
     var g = new THREE.Group();
-    inGroup(g, 0.09, 2.15, 0.09, MAT.wallDark, -0.72, 1.075, 0);
-    inGroup(g, 0.09, 2.15, 0.09, MAT.wallDark, 0.72, 1.075, 0);
-    inGroup(g, 1.55, 0.1, 0.09, MAT.wallDark, 0, 2.18, 0);
-    var leaf = inGroup(g, 1.34, 2.06, 0.06, MAT.white, 0, 1.03, 0);
-    inGroup(g, 0.03, 0.13, 0.03, MAT.darkMetal, 0.5, 1.05, 0.08);
+    var W = 1.52, H = 2.28, LW = W - 0.2, LH = H - 0.19;
+    var leafMat = std(0x2b2d30, 0.55, 0.18);
+    var steel = std(0xb9bcc0, 0.35, 0.7);
+
+    // black steel frame, standing proud of the wall
+    inGroup(g, 0.11, H, 0.3, MAT.black, -W / 2 + 0.055, H / 2, 0);
+    inGroup(g, 0.11, H, 0.3, MAT.black, W / 2 - 0.055, H / 2, 0);
+    inGroup(g, W, 0.11, 0.3, MAT.black, 0, H - 0.055, 0);
+    inGroup(g, W + 0.08, 0.03, 0.34, MAT.darkMetal, 0, 0.015, 0);
+
+    // the leaf: charcoal, a tall glazed slot, a brushed kick plate
+    inGroup(g, LW, LH, 0.07, leafMat, 0, LH / 2, 0);
+    var slot = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.42), glassMat);
+    slot.position.set(0.34, 1.3, 0.037);
+    g.add(slot);
+    var slotB = slot.clone();
+    slotB.position.z = -0.037;
+    slotB.rotation.y = Math.PI;
+    g.add(slotB);
+    inGroup(g, LW, 0.15, 0.08, steel, 0, 0.11, 0);
+    inGroup(g, LW - 0.06, 0.02, 0.09, MAT.black, 0, 1.98, 0);
+
+    // a long pull bar on both faces
+    for (var side = -1; side <= 1; side += 2) {
+      var hb = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.95, 10), steel);
+      hb.position.set(-LW / 2 + 0.19, 1.25, side * 0.072);
+      g.add(hb);
+      inGroup(g, 0.045, 0.045, 0.06, steel, -LW / 2 + 0.19, 1.69, side * 0.048);
+      inGroup(g, 0.045, 0.045, 0.06, steel, -LW / 2 + 0.19, 0.81, side * 0.048);
+    }
+
+    // a slim black plate above the head, and the room number below it
+    inGroup(g, 0.72, 0.16, 0.04, MAT.black, 0, H + 0.17, 0.16);
+
     g.position.set(x, 0, z);
     g.rotation.y = ry || 0;
     scene.add(g);
-    return leaf;
+    return g;
   }
   buildDoor(6.4, HD, 0);
   buildDoor(HW - 0.02, 8.6, Math.PI / 2);
@@ -548,7 +792,7 @@
     shell.position.set(0, 0.117, 0);
     shell.castShadow = true;
     lid.add(shell);
-    var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.2), MAT.screen);
+    var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.2), SCREEN_NEWS);
     scr.position.set(0, 0.117, -0.009);
     scr.rotation.y = Math.PI;
     lid.add(scr);
@@ -648,24 +892,6 @@
     return g;
   }
 
-  function makePingPong(x, z, ry) {
-    var g = new THREE.Group();
-    inGroup(g, 2.74, 0.05, 1.525, MAT.teal, 0, 0.76, 0);
-    inGroup(g, 2.74, 0.012, 0.02, MAT.white, 0, 0.79, 0);
-    inGroup(g, 0.03, 0.06, 1.6, MAT.white, 0, 0.8, 0);
-    inGroup(g, 2.6, 0.05, 0.05, MAT.black, 0, 0.735, -0.6);
-    inGroup(g, 2.6, 0.05, 0.05, MAT.black, 0, 0.735, 0.6);
-    for (var i = 0; i < 4; i++) {
-      var sx = (i < 2 ? -1 : 1) * 1.15;
-      var sz = (i % 2 === 0 ? -1 : 1) * 0.6;
-      inGroup(g, 0.06, 0.74, 0.06, MAT.darkMetal, sx, 0.37, sz);
-    }
-    g.position.set(x, 0, z);
-    g.rotation.y = ry || 0;
-    scene.add(g);
-    return g;
-  }
-
   // ---------- floor zones ----------
   function zonePlane(x, z, w, d, color, label) {
     var H = 256, W = Math.round(H * (w / d));
@@ -735,7 +961,6 @@
   }
 
   // ---------- cafeteria corner ----------
-  makePingPong(6.2, 9.2, 0);
   (function counter() {
     var g = new THREE.Group();
     inGroup(g, 2.4, 0.9, 0.6, MAT.deskTop, 0, 0.45, 0);
@@ -773,53 +998,82 @@
 
   // ---------- the manager's office: a real room built into the south-west corner ----------
   var officeGlass = new THREE.MeshStandardMaterial({
-    color: col(0xc2dae8), roughness: 0.05, metalness: 0.0,
-    transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false
+    color: col(0xc9deea), roughness: 0.05, metalness: 0.0,
+    transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false
+  });
+  var officeDoorGlass = new THREE.MeshStandardMaterial({
+    color: col(0xd8e6ee), roughness: 0.08, metalness: 0.0,
+    transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false
   });
 
-  var OF = { x0: -HW, x1: -4.8, z0: 3.6, z1: HD, h: 3.0 };
-  var DOOR_Z0 = 6.4, DOOR_Z1 = 7.6;
+  var OF = { x0: -HW, x1: -4.8, z0: 3.6, z1: HD, h: ROOM_H };
+  var DOOR_Z0 = 6.4, DOOR_Z1 = 7.6, DOOR_H = 2.3;
 
   (function managerOffice() {
     var x0 = OF.x0, x1 = OF.x1, z0 = OF.z0, z1 = OF.z1, h = OF.h;
     var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     var g = new THREE.Group();
     var fr = MAT.glassFrame;
+    var leafFrame = std(0x24262a, 0.5, 0.25);
 
-    // the west and south sides are the building's own walls; the north wall is new
-    inGroup(g, x1 - x0, h, 0.14, MAT.wall, cx, h / 2, z0);
-    inGroup(g, x1 - x0, 0.10, z1 - z0, MAT.ceilLit, cx, h - 0.05, cz);
+    // the west and south sides are the building's own walls; the north wall is new and runs
+    // from the west wall straight into the structural column at x = -4.8
+    inGroup(g, x1 - x0, h, 0.16, MAT.wall, cx, h / 2, z0);
+    inGroup(g, x1 - x0, 0.26, 0.24, MAT.concrete, cx, h - 0.13, z0);   // head beam on the same line
 
-    // glass to the floor on the east side, split by the door
+    // the front is glass from the floor to the ceiling, split by the door
     var g1 = DOOR_Z0 - z0, g2 = z1 - DOOR_Z1;
-    var e1 = new THREE.Mesh(new THREE.PlaneGeometry(g1, h - 0.14), officeGlass);
+    var e1 = new THREE.Mesh(new THREE.PlaneGeometry(g1, h - 0.16), officeGlass);
     e1.rotation.y = Math.PI / 2;
-    e1.position.set(x1, (h - 0.14) / 2, z0 + g1 / 2);
+    e1.position.set(x1, (h - 0.16) / 2, z0 + g1 / 2);
     g.add(e1);
-    var e2 = new THREE.Mesh(new THREE.PlaneGeometry(g2, h - 0.14), officeGlass);
+    var e2 = new THREE.Mesh(new THREE.PlaneGeometry(g2, h - 0.16), officeGlass);
     e2.rotation.y = Math.PI / 2;
-    e2.position.set(x1, (h - 0.14) / 2, DOOR_Z1 + g2 / 2);
+    e2.position.set(x1, (h - 0.16) / 2, DOOR_Z1 + g2 / 2);
     g.add(e2);
-    e1.castShadow = e2.castShadow = false;
+    var e3 = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_Z1 - DOOR_Z0, h - DOOR_H - 0.16), officeGlass);
+    e3.rotation.y = Math.PI / 2;
+    e3.position.set(x1, DOOR_H + (h - DOOR_H) / 2, (DOOR_Z0 + DOOR_Z1) / 2);
+    g.add(e3);
+    e1.castShadow = e2.castShadow = e3.castShadow = false;
 
-    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, z0);
-    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, z1);
-    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, DOOR_Z0);
-    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, DOOR_Z1);
-    inGroup(g, 0.1, 0.07, DOOR_Z1 - DOOR_Z0, fr, x1, h - 0.035, (DOOR_Z0 + DOOR_Z1) / 2);
-    inGroup(g, x1 - x0, 0.07, 0.1, fr, cx, h - 0.035, z0);
+    inGroup(g, 0.12, h, 0.12, fr, x1, h / 2, z0);
+    inGroup(g, 0.12, h, 0.12, fr, x1, h / 2, z1);
+    inGroup(g, 0.1, DOOR_H, 0.1, fr, x1, DOOR_H / 2, DOOR_Z0);
+    inGroup(g, 0.1, DOOR_H, 0.1, fr, x1, DOOR_H / 2, DOOR_Z1);
+    inGroup(g, 0.1, 0.1, DOOR_Z1 - DOOR_Z0, fr, x1, DOOR_H + 0.02, (DOOR_Z0 + DOOR_Z1) / 2);
+    inGroup(g, x1 - x0, 0.1, 0.12, fr, cx, h - 0.05, z0);
 
+    // the glazed front: transom, head channel, floor track, two more mullions
+    inGroup(g, 0.1, 0.1, z1 - z0, fr, x1, DOOR_H, cz);
+    inGroup(g, 0.13, 0.1, z1 - z0, fr, x1, h - 0.05, cz);
+    inGroup(g, 0.14, 0.05, z1 - z0, MAT.darkMetal, x1, 0.025, cz);
+    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, 5.0);
+    inGroup(g, 0.1, h, 0.1, fr, x1, h / 2, 9.4);
+
+    // the door: framed, glazed, standing open
     var hinge = new THREE.Group();
-    var leaf = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_Z1 - DOOR_Z0 - 0.06, h - 0.2), officeGlass);
-    leaf.position.set(0, (h - 0.2) / 2, (DOOR_Z1 - DOOR_Z0) / 2);
-    leaf.rotation.y = Math.PI / 2;
-    hinge.add(leaf);
-    var handle = new THREE.Mesh(GEO.unit, MAT.darkMetal);
-    handle.scale.set(0.04, 0.5, 0.04);
-    handle.position.set(0.06, 1.05, DOOR_Z1 - DOOR_Z0 - 0.16);
-    hinge.add(handle);
-    hinge.position.set(x1 + 0.06, 0, DOOR_Z0 + 0.03);
-    hinge.rotation.y = -1.15;
+    var dW = DOOR_Z1 - DOOR_Z0 - 0.08, dH = DOOR_H - 0.06;
+    var pane = new THREE.Mesh(new THREE.PlaneGeometry(dW - 0.18, dH - 0.34), officeDoorGlass);
+    pane.rotation.y = Math.PI / 2;
+    pane.position.set(0, dH / 2 + 0.02, dW / 2);
+    hinge.add(pane);
+    var lg = new THREE.Group();
+    inGroup(lg, 0.1, dH, 0.09, leafFrame, 0, dH / 2, 0.045);
+    inGroup(lg, 0.1, dH, 0.09, leafFrame, 0, dH / 2, dW - 0.045);
+    inGroup(lg, 0.1, 0.3, dW, leafFrame, 0, 0.15, dW / 2);
+    inGroup(lg, 0.1, 0.14, dW, leafFrame, 0, dH - 0.07, dW / 2);
+    hinge.add(lg);
+    var barMat = std(0xb9bcc0, 0.35, 0.7);
+    for (var hs = -1; hs <= 1; hs += 2) {
+      var bar = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.86, 10), barMat);
+      bar.position.set(hs * 0.078, 1.18, dW - 0.2);
+      hinge.add(bar);
+      inGroup(lg, 0.1, 0.05, 0.05, leafFrame, hs * 0.04, 1.6, dW - 0.2);
+      inGroup(lg, 0.1, 0.05, 0.05, leafFrame, hs * 0.04, 0.76, dW - 0.2);
+    }
+    hinge.position.set(x1 + 0.06, 0, DOOR_Z0 + 0.04);
+    hinge.rotation.y = -0.62;
     g.add(hinge);
     scene.add(g);
 
@@ -946,6 +1200,23 @@
     inGroup(g, 0.05, 0.51, 0.69, std(0x9a7a58, 0.75), x0 + 0.125, 1.7, 8.4);
   })();
 
+  // ---------- structure: the office wall lands on a column ----------
+  (function structure() {
+    function column(x, z) {
+      var g = new THREE.Group();
+      inGroup(g, 0.62, ROOM_H, 0.62, MAT.concrete, 0, ROOM_H / 2, 0);
+      inGroup(g, 0.66, 0.1, 0.66, MAT.darkMetal, 0, 0.05, 0);
+      inGroup(g, 0.66, 0.08, 0.66, MAT.darkMetal, 0, ROOM_H - 0.04, 0);
+      g.position.set(x, 0, z);
+      scene.add(g);
+      obstacle(x, z, 0.33, 0.33);
+    }
+    column(-4.8, 3.6);
+    column(4.6, 3.6);
+    var beam = box(9.4, 0.36, 0.54, MAT.concrete, -0.1, ROOM_H - 0.18, 3.6);
+    beam.castShadow = true;
+  })();
+
   // ---------- secretary desk against the east wall, by the entrance ----------
   (function secretaryDesk() {
     var g = new THREE.Group();
@@ -958,6 +1229,9 @@
     // screen
     var mon = new THREE.Group();
     inGroup(mon, 0.58, 0.34, 0.03, MAT.screen, 0, 0.2, 0);
+    var monScr = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.3), SCREEN_NEWS);
+    monScr.position.set(0, 0.2, 0.017);
+    mon.add(monScr);
     inGroup(mon, 0.06, 0.18, 0.06, MAT.darkMetal, 0, 0.0, 0.02);
     inGroup(mon, 0.26, 0.02, 0.16, MAT.darkMetal, 0, -0.09, 0.02);
     mon.position.set(-0.5, 0.88, 0.16);
@@ -1042,14 +1316,13 @@
   obstacle(-8.8, 0.1, 0.66, 0.66);
   obstacle(-7.0, 0.1, 0.5, 0.98);
   obstacle(-4.2, 0.9, 1.3, 0.78);
-  obstacle(6.2, 9.2, 1.45, 0.85);
   obstacle(10.15, 6.6, 0.5, 1.16);
   obstacle(-8.4, 8.3, 0.6, 1.28);
   obstacle(-8.2, 4.0, 1.2, 0.28);
   obstacle(-6.2, 4.02, 0.86, 0.2);
   obstacle(10.3, -6.2, 0.25, 0.25);
 
-  // ---------- the camera: a free walk, driven by a joystick ----------
+  // ---------- the camera: a free walk, driven by touch ----------
   var ROOM_M = 0.38, PAD = 0.28;
 
   // desks and furniture are soft: you slide past them, never stop dead
@@ -1091,76 +1364,102 @@
   var vel = new THREE.Vector3();
   camera.rotation.order = "YXZ";
 
-  var MOVE = 4.2, RISE = 2.6, LOOK = 0.0034;
+  var MOVE = 4.2, RISE = 2.6;
 
-  // ---- joysticks ----
-  function bindStick(base, knob) {
-    var st = { x: 0, y: 0, on: false, id: null };
-    var R = 50;
-    function place(e) {
-      var ox = e.offsetX - base.clientWidth / 2;
-      var oy = e.offsetY - base.clientHeight / 2;
-      var d = Math.sqrt(ox * ox + oy * oy);
-      if (d > R) { ox = ox / d * R; oy = oy / d * R; }
-      knob.style.transform = "translate(" + ox + "px," + oy + "px)";
-      st.x = ox / R;
-      st.y = oy / R;
-    }
-    base.addEventListener("pointerdown", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      st.on = true;
-      st.id = e.pointerId;
-      if (base.setPointerCapture) base.setPointerCapture(e.pointerId);
-      place(e);
-    });
-    base.addEventListener("pointermove", function (e) {
-      if (!st.on || e.pointerId !== st.id) return;
-      e.preventDefault();
-      e.stopPropagation();
-      place(e);
-    });
-    function stop(e) {
-      if (e.pointerId !== st.id) return;
-      st.on = false;
-      st.id = null;
-      st.x = 0;
-      st.y = 0;
-      knob.style.transform = "translate(0px,0px)";
-    }
-    base.addEventListener("pointerup", stop);
-    base.addEventListener("pointercancel", stop);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
-    return st;
-  }
-
-  var moveStick = bindStick(document.getElementById("stick1"), document.getElementById("knob1"));
-  var liftStick = bindStick(document.getElementById("stick2"), document.getElementById("knob2"));
-
-  // ---- drag anywhere else to look ----
+  // ---- touch: nothing is drawn on screen ----
+  // one finger on the left of the screen: walk where you drag, relative to where you look
+  // one finger on the right of the screen: look around
+  // two fingers anywhere, drag up or down: raise and lower the camera
   var el = renderer.domElement;
-  var lookId = null, lx = 0, ly = 0;
+  var ptrs = {};
+  var walkT = { id: null, ox: 0, oy: 0 };
+  var lookT = { id: null, x: 0, y: 0 };
+  var liftT = { on: false, y0: 0 };
+  var walkIn = { x: 0, y: 0 };
+  var LOOK = 0.0034, LIFT = 0.0125, THROW = 62;
+
+  function ptrCount() { var n = 0; for (var k in ptrs) n++; return n; }
+  function meanY() {
+    var s = 0, n = 0;
+    for (var k in ptrs) { s += ptrs[k].y; n++; }
+    return n ? s / n : 0;
+  }
+  function walkZone(x) { return x < el.clientWidth * 0.55; }
 
   el.addEventListener("pointerdown", function (e) {
-    if (lookId !== null) return;
-    lookId = e.pointerId;
-    lx = e.offsetX;
-    ly = e.offsetY;
+    e.preventDefault();
+    ptrs[e.pointerId] = { x: e.offsetX, y: e.offsetY };
     if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    if (ptrCount() >= 2) {
+      walkT.id = null;
+      lookT.id = null;
+      walkIn.x = 0;
+      walkIn.y = 0;
+      liftT.on = true;
+      liftT.y0 = meanY();
+      return;
+    }
+    if (walkZone(e.offsetX)) {
+      walkT.id = e.pointerId;
+      walkT.ox = e.offsetX;
+      walkT.oy = e.offsetY;
+    } else {
+      lookT.id = e.pointerId;
+      lookT.x = e.offsetX;
+      lookT.y = e.offsetY;
+    }
   });
+
   el.addEventListener("pointermove", function (e) {
-    if (e.pointerId !== lookId) return;
-    var dx = e.offsetX - lx, dy = e.offsetY - ly;
-    lx = e.offsetX;
-    ly = e.offsetY;
-    yaw -= dx * LOOK;
-    pitch -= dy * LOOK;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+    var p = ptrs[e.pointerId];
+    if (!p) return;
+    e.preventDefault();
+    p.x = e.offsetX;
+    p.y = e.offsetY;
+
+    if (liftT.on) {
+      var my = meanY();
+      pos.y -= (my - liftT.y0) * LIFT;
+      liftT.y0 = my;
+      return;
+    }
+    if (e.pointerId === walkT.id) {
+      var dx = (p.x - walkT.ox) / THROW, dy = (p.y - walkT.oy) / THROW;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 1) { dx /= d; dy /= d; d = 1; }
+      if (d < 0.09) { dx = 0; dy = 0; }
+      walkIn.x = dx;
+      walkIn.y = -dy;
+    } else if (e.pointerId === lookT.id) {
+      yaw -= (p.x - lookT.x) * LOOK;
+      pitch -= (p.y - lookT.y) * LOOK;
+      pitch = Math.max(-1.2, Math.min(1.2, pitch));
+      lookT.x = p.x;
+      lookT.y = p.y;
+    }
   });
-  function endLook(e) { if (e.pointerId === lookId) lookId = null; }
-  el.addEventListener("pointerup", endLook);
-  el.addEventListener("pointercancel", endLook);
+
+  function endTouch(e) {
+    if (!ptrs[e.pointerId]) return;
+    delete ptrs[e.pointerId];
+    if (e.pointerId === walkT.id) { walkT.id = null; walkIn.x = 0; walkIn.y = 0; }
+    if (e.pointerId === lookT.id) lookT.id = null;
+    if (liftT.on) {
+      liftT.on = false;
+      var left = null;
+      for (var k in ptrs) left = k;
+      if (left !== null) {
+        var p = ptrs[left];
+        if (walkZone(p.x)) {
+          walkT.id = Number(left); walkT.ox = p.x; walkT.oy = p.y;
+        } else {
+          lookT.id = Number(left); lookT.x = p.x; lookT.y = p.y;
+        }
+      }
+    }
+  }
+  el.addEventListener("pointerup", endTouch);
+  el.addEventListener("pointercancel", endTouch);
   el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   // ---- keyboard ----
@@ -1216,9 +1515,9 @@
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.12);
 
-    var f = -moveStick.y + (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
-    var r = moveStick.x + (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-    var u = -liftStick.y + ((keys.e || keys[" "]) ? 1 : 0) - ((keys.q || keys.shift) ? 1 : 0);
+    var f = walkIn.y + (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
+    var r = walkIn.x + (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+    var u = ((keys.e || keys[" "]) ? 1 : 0) - ((keys.q || keys.shift) ? 1 : 0);
 
     var len = Math.sqrt(f * f + r * r);
     if (len > 1) { f /= len; r /= len; }
@@ -1246,6 +1545,7 @@
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
 
+    newsFeed.update(performance.now() / 1000);
     renderer.render(scene, camera);
   }
 
@@ -1257,6 +1557,10 @@
       yaw = yw;
       pitch = pt;
       vel.set(0, 0, 0);
+    },
+    look: function (yw, pt) {
+      yaw = yw;
+      if (pt !== undefined) pitch = pt;
     }
   };
 
