@@ -2060,7 +2060,7 @@
 </script>
 
 <div id="credit" style="position:fixed;right:8px;bottom:6px;z-index:9;font:10px/1.4 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.02em;color:rgba(40,40,46,.45);pointer-events:none;user-select:none">Characters: Mixamo (Adobe, royalty free) - room: BL4NK_SPACE (CC0)</div>
-<div id="stafflog" style="position:absolute;left:6px;top:6px;z-index:60;font:10px/1.35 -apple-system,Helvetica,Arial,sans-serif;color:#2a7a4a;background:rgba(255,255,255,.85);padding:2px 5px;border-radius:4px;pointer-events:none;max-width:72vw;white-space:pre-wrap;display:none">staff</div>
+<div id="stafflog" style="position:absolute;left:6px;top:6px;z-index:60;font:10px/1.35 -apple-system,Helvetica,Arial,sans-serif;color:#2a7a4a;background:rgba(255,255,255,.85);padding:2px 5px;border-radius:4px;pointer-events:none;max-width:72vw;white-space:pre-wrap">staff</div>
 <div id="vbadge" style="position:absolute;right:6px;bottom:6px;z-index:60;font:12px/1.2 -apple-system,Helvetica,Arial,sans-serif;font-weight:600;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:4px;pointer-events:none">r1</div>
 <script>
 (function () {
@@ -2120,36 +2120,70 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   ];
   var scn = window.__scene || window.scene;
   var loader = new THREE.GLTFLoader();
-  var mixers = [], clock = new THREE.Clock(), n = 0;
-  function note(m) { var d = document.getElementById('stafflog'); if (d) d.textContent = m; }
-  SEATS.slice(0, CAST_MAX).forEach(function (s) {
+  var mixers = [], clock = new THREE.Clock(), spawned = 0, target = Math.min(CAST_MAX, SEATS.length);
+  var note = document.getElementById('stafflog');
+  function say(m, bad) { if (note) { note.textContent = m; note.style.color = bad ? '#c22' : '#2a7a4a'; } }
+  window.addEventListener('error', function (e) { say('js: ' + (e.message || e), 1); });
+  var ce = console.error;
+  console.error = function () { try { var t = Array.prototype.join.call(arguments, ' '); if (/shader|WebGL|compile/i.test(t)) say('GL: ' + t.slice(0, 160), 1); } catch (e) {} return ce.apply(console, arguments); };
+  function lambert(old) {
+    var m = new THREE.MeshLambertMaterial({ color: (old && old.color) ? old.color.clone() : new THREE.Color(0xffffff) });
+    if (old && old.map) { m.map = old.map; if (THREE.sRGBEncoding !== undefined) m.map.encoding = THREE.sRGBEncoding; }
+    if (old && old.side !== undefined) m.side = old.side;
+    if (old && old.transparent) { m.transparent = true; m.alphaTest = 0.4; }
+    return m;
+  }
+  function fixMats(o) {
+    o.traverse(function (n) {
+      if (!n.isMesh) return;
+      var mm = n.material;
+      n.material = Array.isArray(mm) ? mm.map(lambert) : lambert(mm);
+      n.frustumCulled = false;
+      n.castShadow = false; n.receiveShadow = false;
+    });
+  }
+  function drawn() {
+    var c = 0;
+    scn.traverse(function (n) { if (n.isSkinnedMesh && n.visible) c++; });
+    return c;
+  }
+  function report() { say('cast ' + drawn() + '/' + target + ' drawn'); }
+  function spawn(i) {
+    var s = SEATS[i];
+    if (!s) return;
     loader.load(BASE + s[0] + '.glb', function (g) {
       var o = g.scene;
+      fixMats(o);
       var box = new THREE.Box3().setFromObject(o);
       var h = box.max.y - box.min.y;
-      if (!(h > 0.1)) { note('bad ' + s[0]); return; }
+      if (!(h > 0.1)) { say('bad ' + s[0], 1); return; }
       var sc = s[4] / h;
       o.scale.setScalar(sc);
       o.position.set(s[1], -box.min.y * sc + 0.02, s[2]);
       o.rotation.y = s[3];
-      o.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; } });
       scn.add(o);
       if (g.animations && g.animations.length) {
         var mx = new THREE.AnimationMixer(o);
-        var act = mx.clipAction(g.animations[0]);
-        act.play();
+        mx.clipAction(g.animations[0]).play();
         mixers.push(mx);
       }
-      n++;
-      note('cast ' + n + '/' + Math.min(CAST_MAX, SEATS.length));
-    }, undefined, function (e) { note('fail ' + s[0]); });
-  });
+      spawned++;
+      setTimeout(report, 400);
+    }, undefined, function () { say('miss ' + s[0], 1); });
+  }
+  function spawnAll() { for (var i = 0; i < target; i++) spawn(i); }
+  spawnAll();
+  var btn = document.getElementById('respawn');
+  if (btn) btn.addEventListener('click', function () { say('respawning'); spawnAll(); });
   (function tick() {
     requestAnimationFrame(tick);
     var dt = Math.min(0.05, clock.getDelta());
     for (var i = 0; i < mixers.length; i++) mixers[i].update(dt);
   })();
+  setTimeout(report, 3000);
+  setTimeout(report, 8000);
 })();
 </script>
+<button id="respawn" style="position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:80;padding:24px 40px;min-width:260px;font:700 22px/1 -apple-system,Helvetica,Arial,sans-serif;border:0;border-radius:18px;background:#141414;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.45);letter-spacing:.01em">Show the team</button>
 </body>
 </html>
