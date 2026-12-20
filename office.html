@@ -35,7 +35,7 @@
   var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 6000);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -94,7 +94,7 @@
   sun.position.set(-5, 13, -22);
   sun.target.position.set(0, 0, 1);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   var sc = sun.shadow.camera;
   sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 55;
   sun.shadow.bias = -0.0006;
@@ -1612,12 +1612,17 @@
   // ---------- water cooler, whiteboard ----------
   (function extras() {
     var wc = new THREE.Group();
-    inGroup(wc, 0.34, 1.0, 0.34, std(0xe9e6df, 0.7), 0, 0.5, 0);
-    var bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 14), glassMat);
-    bottle.position.set(0, 1.22, 0);
+    var wcBody = std(0xe4e1da, 0.62);
+    inGroup(wc, 0.38, 0.08, 0.38, MAT.darkMetal, 0, 0.04, 0);
+    inGroup(wc, 0.34, 0.86, 0.34, wcBody, 0, 0.51, 0);
+    inGroup(wc, 0.22, 0.28, 0.05, std(0x2b2d30, 0.5), 0, 0.60, 0.165);
+    inGroup(wc, 0.05, 0.03, 0.06, MAT.darkMetal, 0, 0.70, 0.20);
+    inGroup(wc, 0.20, 0.025, 0.15, std(0x9a9ea2, 0.45, 0.45), 0, 0.44, 0.20);
+    var bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.145, 0.40, 14), std(0xa8cde3, 0.22));
+    bottle.position.set(0, 1.14, 0);
     wc.add(bottle);
-    inGroup(wc, 0.3, 0.06, 0.06, MAT.darkMetal, 0, 0.78, 0.19);
-    wc.position.set(10.4, 0, -6.2);
+    inGroup(wc, 0.15, 0.05, 0.15, std(0x6f8fa6, 0.4), 0, 1.36, 0);
+    wc.position.set(10.35, 0, -6.2);
     scene.add(wc);
 
     // rugs
@@ -1858,7 +1863,7 @@
       ? "translate(-50%,-50%) rotate(90deg)"
       : "translate(-50%,-50%)";
     PAD_DPR = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h);
     padEl.width = Math.round(w * PAD_DPR);
     padEl.height = Math.round(h * PAD_DPR);
@@ -1941,6 +1946,60 @@
     var hm = location.hash.match(/cam=([-0-9.,]+)/);
     if (hm) { var hv = hm[1].split(","); window.__cam.set(+hv[0], +hv[1], +hv[2], +hv[3], +hv[4]); }
   } catch (e0) {}
+
+  // ---- collapse the static scene: one draw call per material ----
+  (function mergeStatics() {
+    scene.updateMatrixWorld(true);
+    var bb = new THREE.Box3(), v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3();
+    var list = [];
+    scene.traverse(function (o) { if (o.isMesh) list.push(o); });
+    for (var i = 0; i < list.length; i++) {
+      var o0 = list[i];
+      bb.setFromObject(o0);
+      if (!isFinite(bb.max.x)) continue;
+      var sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
+      if (Math.max(sx, sy, sz) < 0.35) o0.castShadow = false;
+    }
+    var groups = {}, order = [];
+    for (var i2 = 0; i2 < list.length; i2++) {
+      var m = list[i2], g = m.geometry;
+      if (!g || !g.attributes || !g.attributes.position || !g.attributes.normal || !g.attributes.uv) continue;
+      if (!m.material || !m.material.isMaterial) continue;
+      var key = m.material.uuid + '|' + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0);
+      if (!groups[key]) { groups[key] = { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, items: [] }; order.push(key); }
+      groups[key].items.push(m);
+    }
+    for (var k = 0; k < order.length; k++) {
+      var G = groups[order[k]];
+      if (G.items.length < 2) continue;
+      var pos = [], nor = [], uv = [], idx = [], base = 0;
+      for (var j = 0; j < G.items.length; j++) {
+        var mm = G.items[j], gg = mm.geometry;
+        var pa = gg.attributes.position.array, na = gg.attributes.normal.array, ua = gg.attributes.uv.array;
+        var vc = gg.attributes.position.count, mw = mm.matrixWorld;
+        nm.getNormalMatrix(mw);
+        for (var p = 0; p < vc; p++) {
+          v.fromArray(pa, p * 3).applyMatrix4(mw); pos.push(v.x, v.y, v.z);
+          nv.fromArray(na, p * 3).applyMatrix3(nm).normalize(); nor.push(nv.x, nv.y, nv.z);
+          uv.push(ua[p * 2], ua[p * 2 + 1]);
+        }
+        var gi = gg.index;
+        if (gi) { for (var q = 0; q < gi.count; q++) idx.push(gi.getX(q) + base); }
+        else { for (var q2 = 0; q2 < vc; q2++) idx.push(q2 + base); }
+        base += vc;
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      var mesh = new THREE.Mesh(geo, G.mat);
+      mesh.castShadow = G.cast; mesh.receiveShadow = G.recv;
+      mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+      for (var r2 = 0; r2 < G.items.length; r2++) { var it = G.items[r2]; if (it.parent) it.parent.remove(it); }
+    }
+  })();
 
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
