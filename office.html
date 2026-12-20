@@ -34,10 +34,10 @@
   scene.background = new THREE.Color(0xdfe8ee);
   var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 6000);
 
-  var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  var renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,12 +47,15 @@
   var padEl = document.createElement("canvas");
   padEl.id = "pad";
   document.getElementById("stage").appendChild(padEl);
+  padEl.style.display = "none";
   var padCtx = padEl.getContext("2d");
   var PAD_DPR = 1;
   var joy = { on: false, ox: 0, oy: 0, dx: 0, dy: 0, a: 0 };
 
   function drawPad(dt) {
-    var target = joy.on ? 1 : 0;
+    return; // no on-screen control: free touch movement only
+    if (!joy.on) { if (joy.a !== 0) { padCtx.clearRect(0, 0, padEl.width, padEl.height); joy.a = 0; } return; }
+    var target = 1;
     joy.a += (target - joy.a) * (1 - Math.pow(0.0004, dt));
     if (joy.a < 0.012) {
       if (joy.a !== 0) { padCtx.clearRect(0, 0, padEl.width, padEl.height); joy.a = 0; }
@@ -93,7 +96,7 @@
   var sun = new THREE.DirectionalLight(0xfff2e0, 1.18);
   sun.position.set(-5, 13, -22);
   sun.target.position.set(0, 0, 1);
-  sun.castShadow = true;
+  sun.castShadow = false;
   sun.shadow.mapSize.set(1024, 1024);
   var sc = sun.shadow.camera;
   sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 55;
@@ -672,8 +675,7 @@
         if (next !== idx) { idx = next; }
         var cyc = t % HOLD;
         var animating = cyc < FADE + 0.05;
-        if (!animating && t - last < 0.25) return;
-        if (t - last < 0.075) return;
+        if (t - last < 1.0) return;
         last = t;
         draw(t);
         tex.needsUpdate = true;
@@ -958,9 +960,7 @@
         var n = Math.floor(t / HOLD) % PROJECTS.length;
         if (n !== idx) idx = n;
         var cyc = t % HOLD;
-        if (cyc < FADE + 0.06) {
-          if (t - last < 0.07) return;
-        } else if (t - last < 0.6) return;
+        if (t - last < 1.0) return;
         last = t;
         draw(t);
         tex.needsUpdate = true;
@@ -1225,7 +1225,22 @@
     g.add(c);
   }
 
+  var CONTACT_MAT = (function () {
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 6, 32, 32, 32);
+    gr.addColorStop(0, "rgba(30,24,16,0.34)"); gr.addColorStop(1, "rgba(30,24,16,0)");
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    var t = new THREE.CanvasTexture(c);
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+  })();
+  function contactShadow(x, z, w, d) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), CONTACT_MAT);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.035, z);
+    scene.add(m);
+  }
   function makeDesk(x, z, ry, withCup) {
+    contactShadow(x, z, 3.0, 1.7);
     var g = new THREE.Group();
     inGroup(g, 2.3, 0.05, 1.02, MAT.deskTop, 0, 0.755, 0);
     inGroup(g, 2.1, 0.66, 0.9, MAT.concrete, 0, 0.39, 0);
@@ -1863,7 +1878,7 @@
       ? "translate(-50%,-50%) rotate(90deg)"
       : "translate(-50%,-50%)";
     PAD_DPR = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(1);
     renderer.setSize(w, h);
     padEl.width = Math.round(w * PAD_DPR);
     padEl.height = Math.round(h * PAD_DPR);
@@ -1946,6 +1961,42 @@
     var hm = location.hash.match(/cam=([-0-9.,]+)/);
     if (hm) { var hv = hm[1].split(","); window.__cam.set(+hv[0], +hv[1], +hv[2], +hv[3], +hv[4]); }
   } catch (e0) {}
+
+  // ---- sun, baked once: the window light patches on the floor (no live shadows) ----
+  (function bakeSun() {
+    var N = 1024, c = document.createElement("canvas"); c.width = c.height = N;
+    var x = c.getContext("2d");
+    var dir = { x: 5, y: -13, z: 23 };
+    function P(wx, wy) {
+      var t = wy / -dir.y;
+      var fx = wx + dir.x * t, fz = -HD + dir.z * t;
+      return [(fx + HW) / ROOM_W * N, (fz + HD) / ROOM_D * N];
+    }
+    var off = document.createElement("canvas"); off.width = off.height = N;
+    var o = off.getContext("2d");
+    var wxs = [-8.4, -4.2, 0, 4.2, 8.4];
+    o.fillStyle = "#fff4d6";
+    for (var i = 0; i < wxs.length; i++) {
+      var a = P(wxs[i] - 1.6, WIN_SILL), b = P(wxs[i] + 1.6, WIN_SILL),
+          d = P(wxs[i] + 1.6, WIN_TOP), e = P(wxs[i] - 1.6, WIN_TOP);
+      o.beginPath(); o.moveTo(a[0], a[1]); o.lineTo(b[0], b[1]); o.lineTo(d[0], d[1]); o.lineTo(e[0], e[1]); o.closePath(); o.fill();
+      // window mullions: a thin dark bar through each patch
+      var m1 = P(wxs[i], WIN_SILL), m2 = P(wxs[i], WIN_TOP);
+      o.save(); o.globalCompositeOperation = "destination-out"; o.lineWidth = 5;
+      o.beginPath(); o.moveTo(m1[0], m1[1]); o.lineTo(m2[0], m2[1]); o.stroke();
+      var h1 = P(wxs[i] - 1.6, (WIN_SILL + WIN_TOP) / 2), h2 = P(wxs[i] + 1.6, (WIN_SILL + WIN_TOP) / 2);
+      o.beginPath(); o.moveTo(h1[0], h1[1]); o.lineTo(h2[0], h2[1]); o.stroke(); o.restore();
+    }
+    if ("filter" in x) x.filter = "blur(5px)";
+    x.drawImage(off, 0, 0);
+    var tex = new THREE.CanvasTexture(c);
+    if (tex.encoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.5, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(0, 0.042, 0);
+    scene.add(mesh);
+  })();
 
   // ---- collapse the static scene: one draw call per material ----
   (function mergeStatics() {
