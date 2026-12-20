@@ -2091,9 +2091,9 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
 <script>
 (function () {
   var BASE = 'cast/';
-  var CAST_MAX = 16;
+  var CAST_MAX = 2;
   var SEATS = [
-    ["Remy",-7.6,-8.35,0,1.05],
+    ["Remy",-1.4,0.65,0,1.05],
     ["Brian",-3.2,-8.35,0,1.05],
     ["Sophie",1.2,-8.35,0,1.05],
     ["Michelle",5.6,-8.35,0,1.05],
@@ -2106,7 +2106,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     ["Kate",-1.0,4.85,0,1.05],
     ["Megan",3.4,4.85,0,1.05],
     ["Josh",7.8,4.85,0,1.05],
-    ["Drake",-1.4,0.65,0,1.05],
+    ["Drake",1.2,0.65,0,1.05],
     ["Elizabeth",9.0,9.55,3.14159,1.05],
     ["Martha",7.2,9.6,2.6,1.05],
     ["David",-10.4,0.1,1.5708,1.0],
@@ -2147,7 +2147,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     scn.traverse(function (n) { if (n.isSkinnedMesh && n.visible) c++; });
     return c;
   }
-  function report() { say('cast ' + drawn() + '/' + target + ' drawn'); }
+  function report() { var d = drawn(); say(d > 0 ? ('r1.3 cast ' + d + '/' + target + ' drawn') : ('r1.3 cast 0/' + target + ' - tap the button'), d === 0); }
   function spawn(i) {
     var s = SEATS[i];
     if (!s) return;
@@ -2173,8 +2173,14 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   }
   function spawnAll() { for (var i = 0; i < target; i++) spawn(i); }
   spawnAll();
-  var btn = document.getElementById('respawn');
-  if (btn) btn.addEventListener('click', function () { say('respawning'); spawnAll(); });
+  var stageEl = document.getElementById('stage') || document.body;
+  var btn = document.createElement('button');
+  btn.id = 'respawn';
+  btn.type = 'button';
+  btn.textContent = 'Show the team';
+  btn.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:200;padding:26px 46px;min-width:300px;font:700 22px/1 -apple-system,Helvetica,Arial,sans-serif;border:0;border-radius:20px;background:#141414;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.45);letter-spacing:.01em';
+  stageEl.appendChild(btn);
+  btn.addEventListener('click', function () { say('r1.3 respawning'); spawnAll(); });
   (function tick() {
     requestAnimationFrame(tick);
     var dt = Math.min(0.05, clock.getDelta());
@@ -2184,6 +2190,5 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   setTimeout(report, 8000);
 })();
 </script>
-<button id="respawn" style="position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:80;padding:24px 40px;min-width:260px;font:700 22px/1 -apple-system,Helvetica,Arial,sans-serif;border:0;border-radius:18px;background:#141414;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.45);letter-spacing:.01em">Show the team</button>
 </body>
 </html>
