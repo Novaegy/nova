@@ -2134,11 +2134,8 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
       n.castShadow = false; n.receiveShadow = false;
     });
   }
-  function drawn() {
-    var c = 0;
-    scn.traverse(function (n) { if (n.isSkinnedMesh && n.visible) c++; });
-    return c;
-  }
+  var castRoots = [];
+  function drawn() { var c = 0; for (var i = 0; i < castRoots.length; i++) { if (castRoots[i].parent) c++; } return c; }
   function report() { say('cast ' + drawn() + '/' + target + ' drawn'); }
   function spawn(i) {
     var s = SEATS[i];
@@ -2153,7 +2150,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
       o.scale.setScalar(sc);
       o.position.set(s[1], -box.min.y * sc + 0.02, s[2]);
       o.rotation.y = s[3];
-      scn.add(o);
+      scn.add(o); castRoots.push(o);
       if (g.animations && g.animations.length) {
         var mx = new THREE.AnimationMixer(o);
         mx.clipAction(g.animations[0]).play();
