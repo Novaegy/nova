@@ -98,7 +98,7 @@
   var sc = sun.shadow.camera;
   sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 55;
   sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.022;
+  sun.shadow.normalBias = 0.026;
   scene.add(sun);
   scene.add(sun.target);
 
@@ -306,11 +306,11 @@
   var rightWall = box(0.24, ROOM_H, ROOM_D, MAT.wall, HW + 0.12, ROOM_H / 2, 0);
   leftWall.receiveShadow = rightWall.receiveShadow = true;
 
-  // front wall with a door opening at x = -8
-  var fz = HD + 0.12;
-  box(18.3, ROOM_H, 0.24, MAT.wall, 1.85, ROOM_H / 2, fz);           // right of door
-  box(2.3, ROOM_H, 0.24, MAT.wall, -9.85, ROOM_H / 2, fz);           // left of door
-  box(1.4, ROOM_H - 2.15, 0.24, MAT.wall, -8.0, (ROOM_H + 2.15) / 2, fz); // above door
+  // front wall: solid, with the store-room opening at x = 5.6 .. 7.2
+  var fz = HD + 0.12, STORE_H = 2.5;
+  box(16.6, ROOM_H, 0.24, MAT.wall, -2.7, ROOM_H / 2, fz);           // -11.0 .. 5.6, one piece so no seam
+  box(3.8, ROOM_H, 0.24, MAT.wall, 9.1, ROOM_H / 2, fz);             // 7.2 .. 11.0
+  box(1.6, ROOM_H - STORE_H, 0.24, MAT.wall, 6.4, (ROOM_H + STORE_H) / 2, fz); // header over the store
 
   // ceiling
   var ceil = box(ROOM_W, 0.24, ROOM_D, MAT.ceiling, 0, ROOM_H + 0.12, 0);
@@ -476,17 +476,32 @@
   // ---------- shelving unit ----------
   (function shelving() {
     var g = new THREE.Group();
-    var w = 0.45, h = 2.2, d = 2.2;
-    for (var i = 0; i < 4; i++) {
-      inGroup(g, 0.05, h, 0.05, MAT.black, 0, h / 2, (i < 2 ? -1 : 1) * d / 2);
+    var w = 0.40, h = 2.02, d = 1.70;
+    var carc = std(0x4a3b2f, 0.74), plank = std(0x3d3128, 0.76);
+    inGroup(g, w, h, 0.05, carc, 0, h / 2, -d / 2);                 // side panels
+    inGroup(g, w, h, 0.05, carc, 0, h / 2, d / 2);
+    inGroup(g, 0.04, h, d, carc, w / 2 - 0.02, h / 2, 0);           // back panel, against the wall
+    inGroup(g, w + 0.02, 0.06, d + 0.04, carc, 0, h - 0.03, 0);     // top
+    inGroup(g, w + 0.02, 0.10, d + 0.04, carc, 0, 0.05, 0);         // plinth
+    var levels = [0.10, 0.58, 1.06, 1.54];
+    for (var s = 0; s < levels.length; s++) {
+      inGroup(g, w - 0.06, 0.035, d - 0.06, plank, 0, levels[s], 0);
     }
-    inGroup(g, 0.05, h, 0.05, MAT.black, 0, h / 2, -d / 2);
-    inGroup(g, 0.05, h, 0.05, MAT.black, 0, h / 2, d / 2);
-    inGroup(g, 0.05, h, 0.05, MAT.black, 0, h / 2, 0);
-    for (var s = 0; s < 5; s++) {
-      inGroup(g, w, 0.03, d, MAT.black, 0, 0.12 + s * 0.5, 0);
+    // rows of book spines standing on each shelf, so the unit reads as a bookcase
+    var spines = [0xb4b0a4, 0x8d6f52, 0x5b6b63, 0xa9623d, 0x3f4a52, 0xc9c3b4, 0x6d5544];
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var s2 = 0; s2 < levels.length; s2++) {
+      var bz = -d / 2 + 0.11, guard = 0;
+      while (bz < d / 2 - 0.12 && guard++ < 80) {
+        var bw = 0.034 + rnd() * 0.03;
+        var bh = 0.24 + rnd() * 0.13;
+        var tone = spines[Math.floor(rnd() * spines.length)];
+        inGroup(g, 0.26, bh, bw, std(tone, 0.86), -0.02, levels[s2] + 0.02 + bh / 2, bz);
+        bz += bw + 0.005;
+      }
     }
-    g.position.set(HW - 0.35, 0, -4.0);
+    g.position.set(HW - 0.21, 0, 0.6);
     scene.add(g);
   })();
 
@@ -969,8 +984,8 @@
       c.fillStyle = "#9a9ea3";
       c.font = "500 " + Math.round(h * 0.062) + "px Helvetica, Arial, sans-serif";
       c.fillText("WORKSHOP   /   CAIRO   /   FLOOR 51", w * 0.06, h * 0.84);
-    }, 2.0, 2.55, HD - 0.16, Math.PI);
-    box(6.6, 2.0, 0.14, MAT.black, 2.0, 2.55, HD - 0.08);   // the panel is mounted proud of the wall
+    }, 2.0, 2.55, HD - 0.0625, Math.PI);
+    box(6.6, 2.0, 0.062, MAT.black, 2.0, 2.55, HD - 0.03);   // the panel is mounted proud of the wall
 
     // a typographic mark further along the east wall
     graphicPlane(1.7, 2.2, function (c, w, h) {
@@ -984,7 +999,7 @@
       c.fillStyle = "#4a4e53";
       c.font = "500 " + Math.round(w * 0.075) + "px Helvetica, Arial, sans-serif";
       c.fillText("LEVEL  FIFTY-ONE", w * 0.04, h * 0.78);
-    }, HW - 0.05, 2.3, -4.4, -Math.PI / 2);
+    }, HW - 0.012, 2.95, -4.4, -Math.PI / 2);
 
     // the project board, mounted flush on the east wall
     var pb = new THREE.Group();
@@ -993,29 +1008,14 @@
     pbScr.rotation.y = -Math.PI / 2;
     pbScr.position.set(-0.032, 0, 0);
     pb.add(pbScr);
-    pb.position.set(HW - 0.03, 2.35, -9.0);
+    pb.position.set(HW - 0.028, 2.35, -9.0);
     scene.add(pb);
 
-    // a tall plate by the entrance
-    graphicPlane(1.5, 2.4, function (c, w, h) {
-      c.fillStyle = "#232528";
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = "#e8e6e0";
-      for (var i = 0; i < 4; i++) c.fillRect(w * 0.12, h * (0.09 + i * 0.05), w * 0.76, Math.max(2, h * 0.013));
-      c.fillStyle = "#0e0f10";
-      c.fillRect(w * 0.12, h * 0.4, w * 0.76, h * 0.34);
-      c.fillStyle = "#e8e6e0";
-      c.textBaseline = "alphabetic";
-      c.font = "700 " + Math.round(w * 0.44) + "px Helvetica, Arial, sans-serif";
-      c.fillText("01", w * 0.15, h * 0.68);
-      c.font = "500 " + Math.round(w * 0.085) + "px Helvetica, Arial, sans-serif";
-      c.fillText("ENTRANCE", w * 0.12, h * 0.9);
-    }, 8.9, 2.5, HD - 0.05, Math.PI);
-
     // black skirting, so the walls read as built, not painted on
-    box(15.9, 0.14, 0.05, MAT.black, 3.05, 0.07, HD - 0.03);
-    box(0.05, 0.14, ROOM_D, MAT.black, HW - 0.03, 0.07, 0);
-    box(0.05, 0.14, HD + 3.6, MAT.black, -HW + 0.03, 0.07, -3.7);
+    box(10.5, 0.14, 0.05, MAT.black, 0.35, 0.07, HD - 0.024);
+    box(3.8, 0.14, 0.05, MAT.black, 9.1, 0.07, HD - 0.024);
+    box(0.05, 0.14, ROOM_D, MAT.black, HW - 0.024, 0.07, 0);
+    box(0.05, 0.14, HD + 3.6, MAT.black, -HW + 0.024, 0.07, -3.7);
   })();
 
   // ---------- wall decor ----------
@@ -1025,18 +1025,18 @@
     inGroup(board, 0.05, 1.08, 1.66, MAT.black, 0, 0, 0);
     var bScr = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 0.96), SCREEN_NEWS);
     bScr.rotation.y = Math.PI / 2;
-    bScr.position.set(0.027, 0, 0);
+    bScr.position.set(0.037, 0, 0);
     board.add(bScr);
-    board.position.set(-HW + 0.025, 1.76, -3.2);
+    board.position.set(-HW + 0.027, 1.76, -3.2);
     scene.add(board);
 
     var tv = new THREE.Group();
     inGroup(tv, 0.05, 0.82, 1.35, MAT.screen, 0, 0, 0);
     var tvScr = new THREE.Mesh(new THREE.PlaneGeometry(1.27, 0.75), SCREEN_NEWS);
     tvScr.rotation.y = Math.PI / 2;
-    tvScr.position.set(0.027, 0, 0);
+    tvScr.position.set(0.037, 0, 0);
     tv.add(tvScr);
-    tv.position.set(-HW + 0.025, 1.95, -0.4);
+    tv.position.set(-HW + 0.027, 1.95, -0.4);
     scene.add(tv);
   })();
 
@@ -1082,8 +1082,64 @@
     scene.add(g);
     return g;
   }
-  buildDoor(6.4, HD, 0);
   buildDoor(HW - 0.02, 8.6, Math.PI / 2);
+
+  // ---------- the store room behind the opening in the front wall ----------
+  (function storeRoom() {
+    var x0 = 5.5, x1 = 7.3, z0 = fz + 0.12, z1 = z0 + 2.2, h = STORE_H;
+    var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    var storeFloor = std(0x8f8a80, 0.95);
+
+    box(x1 - x0 + 0.24, 0.06, z1 - z0 + 0.12, storeFloor, cx, 0.03, cz);
+    box(x1 - x0 + 0.24, h, 0.12, MAT.wall, cx, h / 2, z1 + 0.06);
+    box(0.12, h, z1 - z0, MAT.wall, x0 - 0.06, h / 2, cz);
+    box(0.12, h, z1 - z0, MAT.wall, x1 + 0.06, h / 2, cz);
+    box(x1 - x0 + 0.24, 0.1, z1 - z0 + 0.12, MAT.ceiling, cx, h + 0.05, cz);
+    // threshold plate in the opening
+    box(1.7, 0.07, 0.3, MAT.darkMetal, cx, 0.035, fz);
+    var sl = new THREE.PointLight(0xffeacd, 0.6, 4.6, 2);
+    sl.position.set(cx, h - 0.3, cz);
+    scene.add(sl);
+
+    var CARTON = [0xa9855c, 0x9a7a52, 0xb3926a, 0x8d6f4c];
+    function carton(x, z, w, hh, d, tone, ry) {
+      var m = box(w, hh, d, std(tone, 0.94), x, hh / 2 + 0.06, z, ry || 0);
+      m.receiveShadow = true;
+      // a strip of tape across the lid
+      box(w * 0.14, 0.012, d + 0.004, std(0xd8d2c4, 0.8), x, hh + 0.065, z, ry || 0);
+      return m;
+    }
+    function papers(x, y, z, w, d, ry) {
+      box(w, 0.09, d, std(0xe8e4da, 0.95), x, y, z, ry || 0);
+      box(w * 0.94, 0.012, d * 0.96, std(0xf4f1ea, 0.95), x, y + 0.05, z, ry || 0);
+    }
+
+    // stack against the back wall
+    carton(6.0, z1 - 0.45, 0.62, 0.46, 0.56, CARTON[0], 0.04);
+    carton(6.02, z1 - 0.45, 0.5, 0.34, 0.46, CARTON[2], -0.05);
+    papers(6.02, 0.95, z1 - 0.45, 0.34, 0.26, 0.06);
+    // second stack, right of the door
+    carton(6.95, z1 - 0.4, 0.48, 0.5, 0.44, CARTON[1], -0.03);
+    carton(6.95, z1 - 0.4, 0.4, 0.3, 0.38, CARTON[3], 0.07);
+    // loose cartons in the middle
+    carton(6.35, 11.75, 0.46, 0.36, 0.42, CARTON[2], 0.22);
+    papers(6.35, 0.53, 11.75, 0.3, 0.24, 0.2);
+    carton(5.85, 12.05, 0.38, 0.3, 0.34, CARTON[0], -0.15);
+    // a small metal shelf rack on the left wall, papers stacked on the planks
+    var rackM = std(0x53545a, 0.58, 0.3), plankM = std(0x8b867d, 0.8);
+    var rx = x0 + 0.26, rz0 = cz - 0.62, rz1 = cz + 0.62;
+    var posts = [[rx - 0.2, rz0], [rx - 0.2, rz1], [rx + 0.2, rz0], [rx + 0.2, rz1]];
+    for (var pp = 0; pp < posts.length; pp++) {
+      box(0.05, 1.30, 0.05, rackM, posts[pp][0], 0.06 + 0.65, posts[pp][1]);
+    }
+    for (var sh = 0; sh < 3; sh++) {
+      var py = 0.34 + sh * 0.42;
+      box(0.46, 0.045, 1.28, plankM, rx, py, cz);
+      papers(rx, py + 0.068, cz - 0.18, 0.30, 0.50, 0);
+      if (sh === 1) papers(rx, py + 0.068, cz + 0.30, 0.28, 0.40, 0.03);
+      if (sh === 2) papers(rx, py + 0.068, cz + 0.30, 0.26, 0.36, -0.02);
+    }
+  })();
 
   // ---------- furniture builders ----------
   function rod(g, ax, ay, az, bx, by, bz, r, material) {
@@ -1299,22 +1355,22 @@
       makeChair(xs[k], rz - 0.95, 0, MAT.fabricB);
     }
   }
-  // product manager desk sits on the open floor between the marketing and technology zones
-  makeDesk(-4.0, 1.6, 0, true);
-  makeChair(-4.0, 0.65, 0, MAT.fabricB);
+  // product manager desk, on the open floor clear of the meeting table
+  makeDesk(-1.4, 1.6, 0, true);
+  makeChair(-1.4, 0.65, 0, MAT.fabricB);
 
   // ---------- lounge ----------
   makeSofa(-10.4, 0.1, Math.PI / 2, 1.9, MAT.fabricW);
   makeRoundTable(-8.8, 0.1, 0.62);
-  makeChair(-8.8, -1.0, Math.PI, MAT.fabricB);
+  makeChair(-8.8, -1.0, 0, MAT.fabricB);
   makeSofa(-7.0, 0.1, -Math.PI / 2, 1.9, MAT.fabricB);
 
   // ---------- meeting area ----------
   makeMeetingTable(-4.2, 0.9, 0);
   var mxs = [-5.25, -4.2, -3.15];
   for (var mi = 0; mi < mxs.length; mi++) {
-    makeChair(mxs[mi], -0.15, Math.PI, MAT.fabricB);
-    makeChair(mxs[mi], 1.95, 0, MAT.fabricB);
+    makeChair(mxs[mi], -0.15, 0, MAT.fabricB);
+    makeChair(mxs[mi], 1.95, Math.PI, MAT.fabricB);
   }
 
   // ---------- cafeteria corner ----------
@@ -1348,10 +1404,10 @@
     g.position.set(x, 0, z);
     scene.add(g);
   }
-  bigPlant(-10.2, -10.1);
-  bigPlant(2.6, -10.2);
-  bigPlant(10.3, -10.2);
-  bigPlant(-3.4, 9.7);
+  bigPlant(-10.45, -10.4);
+  bigPlant(2.6, -10.45);
+  bigPlant(10.45, -10.45);
+  bigPlant(-3.6, 10.6);
 
   // ---------- the manager's office: a real room built into the south-west corner ----------
   var officeGlass = new THREE.MeshStandardMaterial({
@@ -1493,12 +1549,11 @@
     deskPlant(kb, 0.9, 0);
 
     // art on the north wall: framed pieces, each one generated
-    artPiece(-9.3, 1.9, z0 + 0.08, 0, 0.95, 0.68, 3);
-    artPiece(-7.5, 1.9, z0 + 0.08, 0, 0.68, 0.95, 11);
-    artPiece(-5.9, 1.9, z0 + 0.08, 0, 0.55, 0.55, 23);
+    artPiece(-9.3, 1.9, z0 + 0.082, 0, 0.95, 0.68, 3);
+    artPiece(-7.5, 1.9, z0 + 0.082, 0, 0.68, 0.95, 11);
 
-    bigPlant(-10.3, 4.4);
-    bigPlant(-5.4, 10.2);
+    bigPlant(-10.55, 4.15);
+    bigPlant(-5.35, 10.55);
 
     // bookshelf on the north wall
     var bs = new THREE.Group();
@@ -1515,26 +1570,13 @@
         std([0x9a7a58, 0x5c6f6a, 0x8a5a44, 0xb5ab97, 0x6f6a5e][bj % 5], 0.8),
         -0.66 + (bj % 6) * 0.24, 0.44 + Math.floor(bj / 6) * 0.46 + bh2 / 2, 0);
     }
-    bs.position.set(-6.2, 0, z0 + 0.42);
+    bs.position.set(-6.05, 0, z0 + 0.42);
     scene.add(bs);
-
-    // a corner to sit and talk
-    var nk = new THREE.Group();
-    inGroup(nk, 0.72, 0.09, 0.74, MAT.fabricW, 0, 0.42, 0);
-    inGroup(nk, 0.72, 0.6, 0.12, MAT.fabricW, 0, 0.78, -0.31);
-    inGroup(nk, 0.12, 0.42, 0.72, MAT.fabricW, -0.3, 0.6, 0);
-    inGroup(nk, 0.12, 0.42, 0.72, MAT.fabricW, 0.3, 0.6, 0);
-    for (var ni = 0; ni < 4; ni++) {
-      inGroup(nk, 0.05, 0.2, 0.05, MAT.darkMetal, (ni < 2 ? -0.28 : 0.28), 0.1, (ni % 2 ? -0.28 : 0.28));
-    }
-    nk.position.set(-5.9, 0, 9.9);
-    nk.rotation.y = -0.9;
-    scene.add(nk);
 
     var st = new THREE.Group();
     inGroup(st, 0.42, 0.05, 0.42, std(0x4a3a2c, 0.5), 0, 0.46, 0);
     inGroup(st, 0.06, 0.46, 0.06, MAT.darkMetal, 0, 0.23, 0);
-    st.position.set(-6.9, 0, 10.1);
+    st.position.set(-6.4, 0, 8.3);
     scene.add(st);
 
     // floor lamp
@@ -1547,8 +1589,22 @@
     scene.add(fl);
 
     // two more pictures on the building wall
-    artPiece(x0, 1.75, 6.2, Math.PI / 2, 0.62, 0.8, 37);
-    artPiece(x0, 1.7, 8.4, Math.PI / 2, 0.78, 0.6, 41);
+    artPiece(x0 + 0.002, 1.75, 6.2, Math.PI / 2, 0.62, 0.8, 37);
+    artPiece(x0 + 0.002, 1.7, 8.4, Math.PI / 2, 0.78, 0.6, 41);
+
+    // the office's own south wall, inside
+    artPiece(-9.85, 2.05, z1 - 0.002, Math.PI, 0.95, 0.70, 81);
+    artPiece(-8.35, 2.05, z1 - 0.002, Math.PI, 0.70, 0.95, 82);
+    artPiece(-6.90, 2.05, z1 - 0.002, Math.PI, 0.80, 0.62, 83);
+
+    // the outside of the new north wall faces the open floor: a row of framed pieces
+    artPiece(-10.35, 2.42, z0 - 0.082, Math.PI, 1.0, 0.72, 61);
+    artPiece(-9.05, 2.42, z0 - 0.082, Math.PI, 0.72, 0.95, 62);
+    artPiece(-7.75, 2.42, z0 - 0.082, Math.PI, 0.95, 0.7, 63);
+    artPiece(-6.45, 2.42, z0 - 0.082, Math.PI, 0.62, 0.62, 64);
+    artPiece(-9.70, 1.35, z0 - 0.082, Math.PI, 0.85, 0.58, 65);
+    artPiece(-8.40, 1.35, z0 - 0.082, Math.PI, 0.58, 0.72, 66);
+    artPiece(-7.10, 1.35, z0 - 0.082, Math.PI, 0.72, 0.55, 67);
   })();
 
   // ---------- structure: no free-standing columns or beams across the open floor ----------
@@ -1577,27 +1633,39 @@
     r2.receiveShadow = true;
     scene.add(r2);
 
-    bigPlant(9.8, -9.6);
-    bigPlant(-2.2, 9.9);
-    bigPlant(10.5, 9.4);
+    bigPlant(8.6, -10.45);
+    bigPlant(-1.0, 10.6);
+    bigPlant(10.5, 7.05);
 
     // tall shelf unit on the east wall
     var su = new THREE.Group();
-    inGroup(su, 0.06, 2.1, 1.5, MAT.darkMetal, -0.18, 1.05, 0);
-    inGroup(su, 0.42, 0.06, 1.5, MAT.darkMetal, 0, 2.07, 0);
+    var suFrame = std(0x4a3b2f, 0.74), suPlank = std(0x3d3128, 0.76);
+    inGroup(su, 0.06, 2.1, 1.5, suFrame, 0.18, 1.05, 0);
+    inGroup(su, 0.44, 0.06, 1.52, suFrame, 0, 2.07, 0);
+    inGroup(su, 0.44, 0.08, 1.52, suFrame, 0, 0.04, 0);
     for (var si = 0; si < 4; si++) {
-      inGroup(su, 0.44, 0.04, 1.46, std(0xd8d3c9, 0.7), 0, 0.34 + si * 0.55, 0);
+      inGroup(su, 0.44, 0.04, 1.46, suPlank, 0, 0.34 + si * 0.55, 0);
     }
-    for (var sj = 0; sj < 7; sj++) {
-      var bh = 0.2 + Math.random() * 0.12;
-      inGroup(su, 0.24, bh, 0.06 + Math.random() * 0.04, std([0x9a7a58, 0x5c6f6a, 0x8a5a44, 0xb5ab97][sj % 4], 0.8),
-        0, 0.36 + Math.floor(sj / 3) * 0.55 + bh / 2, -0.5 + (sj % 3) * 0.28);
+    var suSpines = [0xb4b0a4, 0x8d6f52, 0x5b6b63, 0xa9623d, 0x3f4a52, 0xc9c3b4, 0x6d5544];
+    for (var si2 = 0; si2 < 3; si2++) {
+      var sz2 = -0.68, g3 = 0;
+      while (sz2 < 0.66 && g3++ < 90) {
+        var sw = 0.032 + Math.random() * 0.028;
+        var shh = 0.22 + Math.random() * 0.14;
+        inGroup(su, 0.26, shh, sw, std(suSpines[(si2 * 3 + g3) % suSpines.length], 0.86),
+          -0.02, 0.36 + si2 * 0.55 + shh / 2, sz2);
+        sz2 += sw + 0.005;
+      }
     }
     su.position.set(HW - 0.26, 0, 3.4);
     scene.add(su);
 
     // art above reception
-    artPiece(HW, 2.05, 6.6, -Math.PI / 2, 1.3, 0.9, 53);
+    artPiece(HW - 0.002, 2.05, 6.6, -Math.PI / 2, 1.3, 0.9, 53);
+    // and on the long bare run of the east wall, either side of the bookcase
+    artPiece(HW - 0.002, 2.02, -2.45, -Math.PI / 2, 0.9, 0.66, 71);
+    artPiece(HW - 0.002, 2.02, -1.25, -Math.PI / 2, 0.66, 0.9, 72);
+    artPiece(HW - 0.002, 2.62, 0.60, -Math.PI / 2, 1.45, 0.78, 73);
   })();
 
   // furniture the camera has to walk around
@@ -1609,6 +1677,7 @@
   obstacle(-8.2, 4.0, 1.2, 0.28);
   obstacle(-6.2, 4.02, 0.86, 0.2);
   obstacle(10.3, -6.2, 0.25, 0.25);
+  obstacle(10.76, 0.6, 0.24, 0.9);
 
   // ---------- the camera: a free walk, driven by touch ----------
   var ROOM_M = 0.38, PAD = 0.28;
