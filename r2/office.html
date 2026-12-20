@@ -149,6 +149,10 @@
   MAT.deskTop.map = deskTex;
   MAT.deskTop.roughness = 0.55;
   MAT.wall.map = plasterTex;
+  var fabricTex = mottleTexture(0.9, 1.0, 64);
+  fabricTex.repeat.set(3, 3);
+  MAT.fabricB.map = fabricTex; MAT.fabricW.map = fabricTex;
+  MAT.fabricB.roughness = 1.0; MAT.fabricW.roughness = 1.0;
 
   var OBST = [];
   function obstacle(x, z, hw, hd) { OBST.push({ x: x, z: z, hw: hw, hd: hd }); }
@@ -280,11 +284,16 @@
   // ---------- room shell ----------
   var woodMap = parquetTexture();
   woodMap.repeat.set(ROOM_W / 0.8, ROOM_D / 0.8);
-  var floorMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.72, metalness: 0.02 });
+  var floorMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.56, metalness: 0.03 });
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
+  var BASE_MAT = new THREE.MeshStandardMaterial({ color: col(0x2e2e30), roughness: 0.5, metalness: 0.06 });
+  box(ROOM_W, 0.13, 0.07, BASE_MAT, 0, 0.065, -HD + 0.035);
+  box(ROOM_W, 0.13, 0.07, BASE_MAT, 0, 0.065, HD - 0.035);
+  box(0.07, 0.13, ROOM_D, BASE_MAT, -HW + 0.035, 0.065, 0);
+  box(0.07, 0.13, ROOM_D, BASE_MAT, HW - 0.035, 0.065, 0);
 
   function wallSegment(w, h, x, y, z, material, ry) {
     var m = box(w, h, 0.24, material, x, y, z, ry);
@@ -317,6 +326,9 @@
 
   // ceiling
   var ceil = box(ROOM_W, 0.24, ROOM_D, MAT.ceiling, 0, ROOM_H + 0.12, 0);
+  var ledMat = new THREE.MeshStandardMaterial({ color: col(0xffffff), emissive: col(0xfff2df), emissiveIntensity: 1.5, roughness: 0.6 });
+  for (var lxi = -6; lxi <= 6; lxi += 6) box(2.6, 0.06, 0.52, ledMat, lxi, ROOM_H - 0.05, -2.2);
+  for (var lxi2 = -6; lxi2 <= 6; lxi2 += 6) box(2.6, 0.06, 0.52, ledMat, lxi2, ROOM_H - 0.05, 4.2);
   ceil.castShadow = false;
 
   // ---------- windows ----------
