@@ -5,11 +5,21 @@
 #panel{position:absolute;left:0;top:0;right:0;z-index:9;background:rgba(6,10,14,.9);padding:8px 10px;white-space:pre-wrap;max-height:100%;overflow:auto}
 canvas{display:block}</style></head><body>
 <div id="panel">loading model...</div>
-<script src="three128.min.js"></script>
-<script src="GLTFLoader.js"></script>
-<script src="SkeletonUtils.js"></script>
+<script>
+window.__fail = function (name) {
+  var p = document.getElementById('panel');
+  if (p) p.innerHTML = '<span style="color:#ff5c5c">FAILED TO LOAD: ' + name + '</span>\n\nnothing else can run. send this screen back.';
+};
+</script>
+<script src="three128.min.js" onerror="window.__fail('three128.min.js (404)')"></script>
+<script src="GLTFLoader.js" onerror="window.__fail('GLTFLoader.js')"></script>
+<script src="SkeletonUtils.js" onerror="window.__fail('SkeletonUtils.js')"></script>
+<script>
+if (typeof THREE === 'undefined') window.__fail('three128.min.js (THREE undefined)');
+</script>
 <script>
 (function () {
+  try {
   var P = document.getElementById('panel');
   function say(s) { P.textContent = s; }
   var W = window.innerWidth, H = window.innerHeight;
@@ -71,5 +81,6 @@ canvas{display:block}</style></head><body>
   }, function (e) { say('load error ' + (e && e.message || e)); }, function (e) {
     if (e && e.loaded && e.total) say('loading ' + Math.round(e.loaded / e.total * 100) + '%');
   });
+} catch (e) { window.__fail('script error: ' + (e && e.message || e)); }
 })();
 </script></body></html>
