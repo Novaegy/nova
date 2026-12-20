@@ -2060,7 +2060,7 @@
 </script>
 
 <div id="credit" style="position:fixed;right:8px;bottom:6px;z-index:9;font:10px/1.4 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.02em;color:rgba(40,40,46,.45);pointer-events:none;user-select:none">Characters: Mixamo (Adobe, royalty free) - room: BL4NK_SPACE (CC0)</div>
-<div id="stafflog" style="position:absolute;left:6px;top:6px;z-index:60;font:10px/1.35 -apple-system,Helvetica,Arial,sans-serif;color:#2a7a4a;background:rgba(255,255,255,.85);padding:2px 5px;border-radius:4px;pointer-events:none;max-width:72vw;white-space:pre-wrap">staff</div>
+<div id="stafflog" style="position:absolute;left:6px;top:6px;z-index:60;font:10px/1.35 -apple-system,Helvetica,Arial,sans-serif;color:#2a7a4a;background:rgba(255,255,255,.85);padding:2px 5px;border-radius:4px;pointer-events:none;max-width:72vw;white-space:pre-wrap">staff booting</div>
 <div id="vbadge" style="position:absolute;right:6px;bottom:6px;z-index:60;font:12px/1.2 -apple-system,Helvetica,Arial,sans-serif;font-weight:600;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:4px;pointer-events:none">r1</div>
 <script>
 (function () {
@@ -2091,32 +2091,24 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
 <script>
 (function () {
   var BASE = 'cast/';
-  var CAST_MAX = 2;
+  var CAST_MAX = 11;
   var SEATS = [
-    ["Remy",1.2,0.65,0,1.05],
-    ["Brian",-3.2,-8.35,0,1.05],
-    ["Sophie",1.2,-8.35,0,1.05],
-    ["Michelle",5.6,-8.35,0,1.05],
+    ["Remy",-1.0,4.85,0,1.05],
+    ["Brian",3.4,4.85,0,1.05],
+    ["Sophie",1.2,0.65,0,1.05],
+    ["Michelle",5.6,0.65,0,1.05],
     ["James",-5.4,-3.95,0,1.05],
     ["Louise",-1.0,-3.95,0,1.05],
     ["Olivia",3.4,-3.95,0,1.05],
     ["Lewis",7.8,-3.95,0,1.05],
-    ["Chad",1.2,0.65,0,1.05],
-    ["Pete",5.6,0.65,0,1.05],
-    ["Kate",-1.0,4.85,0,1.05],
-    ["Megan",3.4,4.85,0,1.05],
+    ["Chad",-7.6,-8.35,0,1.05],
+    ["Pete",-3.2,-8.35,0,1.05],
+    ["Drake",1.2,-8.35,0,1.05],
+    ["Elizabeth",5.6,-8.35,0,1.05],
     ["Josh",7.8,4.85,0,1.05],
-    ["Drake",3.4,-3.95,0,1.05],
-    ["Elizabeth",9.0,9.55,3.14159,1.05],
-    ["Martha",7.2,9.6,2.6,1.05],
-    ["David",-10.4,0.1,1.5708,1.0],
-    ["Jackie",-7.0,0.1,-1.5708,1.0],
-    ["Maynard",-8.8,-1.0,0,1.0],
-    ["Leonard",-9.6,1.6,0,1.0],
-    ["Joe",0.0,-5.4,1.5708,1.72],
-    ["Jolleen",5.2,2.4,-1.5708,1.72],
-    ["Shannon",8.6,5.8,2.6,1.72],
-    ["Amy",9.4,6.4,-0.5,1.72]
+    ["Kate",-1.4,0.65,0,1.05],
+    ["Megan",-9.6,1.6,0,1.0],
+    ["Martha",-10.4,0.1,1.5708,1.0]
   ];
   var scn = window.__scene || window.scene;
   var loader = new THREE.GLTFLoader();
@@ -2147,7 +2139,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     scn.traverse(function (n) { if (n.isSkinnedMesh && n.visible) c++; });
     return c;
   }
-  function report() { var d = drawn(); say(d > 0 ? ('r1.3 cast ' + d + '/' + target + ' drawn') : ('r1.3 cast 0/' + target + ' - tap the button'), d === 0); }
+  function report() { say('cast ' + drawn() + '/' + target + ' drawn'); }
   function spawn(i) {
     var s = SEATS[i];
     if (!s) return;
@@ -2175,12 +2167,10 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   spawnAll();
   var stageEl = document.getElementById('stage') || document.body;
   var btn = document.createElement('button');
-  btn.id = 'respawn';
-  btn.type = 'button';
-  btn.textContent = 'Show the team';
+  btn.id = 'respawn'; btn.type = 'button'; btn.textContent = 'Show the team';
   btn.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:200;padding:26px 46px;min-width:300px;font:700 22px/1 -apple-system,Helvetica,Arial,sans-serif;border:0;border-radius:20px;background:#141414;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.45);letter-spacing:.01em';
   stageEl.appendChild(btn);
-  btn.addEventListener('click', function () { say('r1.3 respawning'); spawnAll(); });
+  btn.addEventListener('click', function () { say('r1.4 respawning'); spawnAll(); });
   (function tick() {
     requestAnimationFrame(tick);
     var dt = Math.min(0.05, clock.getDelta());
