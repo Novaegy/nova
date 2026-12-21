@@ -2315,8 +2315,8 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     var cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     var w = Math.max(7, b.max.x - b.min.x), dp = Math.max(7, b.max.z - b.min.z);
     var need = Math.max(w * 1.05, dp * 0.72);
-    var y = Math.min(11, 3.6 + need * 0.42);
-    var back = need * 0.78;
+    var y = Math.min(12, 4.2 + need * 0.62);
+    var back = need * 0.56;
     cam.set(cx, y, cz + back, 0, -Math.atan2(y - 1.0, back));
   }
   function pick(d, el) {
