@@ -795,6 +795,102 @@
   .q-key.ok{border-style:solid;border-color:var(--green);color:var(--green);background:var(--green-soft);}
   .q-key.bad{border-style:solid;border-color:#c0392b;color:#c0392b;background:#fdecea;}
 
+
+  /* ---------------- Curriculum summary (book) ---------------- */
+  .book-view{
+    position:absolute;inset:0;z-index:4;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 104px);
+    background:var(--white);opacity:0;pointer-events:none;
+  }
+  .book-view.show{opacity:1;pointer-events:auto;}
+
+  .bk-cover{
+    position:relative;border-radius:20px;overflow:hidden;
+    background:linear-gradient(155deg,#12784f 0%,var(--green) 46%,#084a30 100%);
+    color:#fff;padding:20px 20px 18px 32px;
+    box-shadow:0 14px 30px rgba(var(--accent-rgb),.24);
+  }
+  .bk-cover:before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:15px;
+    background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.16));
+  }
+  .bk-cover:after{
+    content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;
+    background:repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 6px,transparent 6px 13px);
+  }
+  .bk-kicker{margin:0 0 9px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;opacity:.82;}
+  .bk-title{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.16;letter-spacing:-.3px;}
+  .bk-sub{margin:11px 0 0;font-size:12.5px;line-height:1.55;opacity:.87;}
+  .bk-meta{display:flex;gap:8px;margin-top:16px;}
+  .bk-chip{font-size:10px;letter-spacing:.11em;text-transform:uppercase;padding:5px 10px;border-radius:99px;
+    background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.18);}
+
+  .bk-contents{
+    margin-top:18px;border-radius:18px;border:1px solid var(--line-soft);overflow:hidden;
+    background:
+      repeating-linear-gradient(180deg,transparent 0 38px,rgba(var(--accent-rgb),.05) 38px 39px),
+      var(--cream);
+  }
+  .bk-chead{display:flex;align-items:baseline;justify-content:space-between;
+    padding:14px 16px 11px;border-bottom:1px solid rgba(var(--accent-rgb),.13);}
+  .bk-chead b{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:var(--navy);}
+  .bk-chead span{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);}
+
+  .bk-row{
+    display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;
+    border-bottom:1px solid rgba(var(--accent-rgb),.10);padding:13px 15px;
+    font-family:inherit;text-align:left;cursor:pointer;
+  }
+  .bk-row:last-child{border-bottom:0;}
+  .bk-row:active{background:rgba(var(--accent-rgb),.055);}
+  .bk-no{
+    width:32px;height:32px;flex:0 0 32px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--green-soft);color:var(--green);
+    border:1px solid rgba(var(--accent-rgb),.17);
+    font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:14.5px;
+  }
+  .bk-tx{min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .bk-tx b{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700;color:var(--navy);line-height:1.2;}
+  .bk-tx span{font-size:11.5px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bk-un{margin-left:auto;flex:0 0 auto;font-family:"Courier New",monospace;font-size:9.5px;
+    letter-spacing:.1em;color:var(--muted);text-transform:uppercase;}
+
+  /* lesson summary page */
+  .ls-hero{
+    position:relative;border-radius:18px;overflow:hidden;margin-bottom:18px;
+    padding:16px 16px 15px 28px;
+    background:linear-gradient(150deg,#12784f,var(--green));color:#fff;
+  }
+  .ls-hero:before{content:"";position:absolute;left:0;top:0;bottom:0;width:11px;background:rgba(0,0,0,.28);}
+  .ls-hero p{margin:0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.85;}
+  .ls-hero h3{margin:7px 0 0;font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1.24;font-weight:700;}
+
+  .ls-sec{margin:0 0 18px;}
+  .ls-sec h4{
+    margin:0 0 10px;display:flex;align-items:center;gap:9px;
+    font-family:Georgia,"Times New Roman",serif;font-size:12px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--green);
+  }
+  .ls-sec h4:after{content:"";flex:1;height:1px;background:rgba(var(--accent-rgb),.2);}
+  .ls-def,.ls-law,.ls-pt,.ls-q{
+    background:var(--cream);border:1px solid var(--line-soft);border-radius:12px;
+    padding:11px 13px;margin-bottom:8px;
+  }
+  .ls-def b{display:block;font-family:Georgia,"Times New Roman",serif;font-size:13.5px;color:var(--navy);margin-bottom:3px;}
+  .ls-def span{display:block;font-size:13px;line-height:1.55;color:var(--ink);}
+  .ls-law b{display:block;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--green);margin-bottom:5px;}
+  .ls-law span{display:block;font-family:"Courier New",monospace;font-size:12.5px;line-height:1.65;color:var(--navy);}
+  .ls-pt,.ls-q{display:flex;gap:9px;align-items:flex-start;}
+  .ls-pt:before{content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:var(--green);margin-top:7px;}
+  .ls-pt span,.ls-q span{display:block;font-size:13px;line-height:1.55;color:var(--ink);}
+  .ls-q:before{
+    content:"Q";flex:0 0 18px;height:18px;line-height:17px;text-align:center;
+    font-family:Georgia,"Times New Roman",serif;font-size:11px;font-weight:700;color:var(--green);
+    border:1px solid rgba(var(--accent-rgb),.35);border-radius:5px;
+  }
+  .ls-note{margin:2px 0 20px;font-size:11.5px;line-height:1.6;color:var(--muted);}
+
 </style>
 </head>
 <body>
@@ -942,6 +1038,21 @@
       <div class="home-actions" dir="rtl">
         <div class="action solid" id="actTawgeeh">توجيه</div>
         <div class="action mint">شرح</div>
+      </div>
+    </div>
+
+
+    <!-- Curriculum summary (book) -->
+    <div class="book-view" id="bookView">
+      <div class="bk-cover">
+        <p class="bk-kicker">Science &middot; 3rd Preparatory</p>
+        <h2 class="bk-title">Curriculum Summary</h2>
+        <p class="bk-sub">Every lesson of term 1: the definitions, the laws and formulas, the points that matter, and the questions that come back in exams.</p>
+        <div class="bk-meta"><span class="bk-chip">4 units</span><span class="bk-chip">10 lessons</span></div>
+      </div>
+      <div class="bk-contents">
+        <div class="bk-chead"><b>Contents</b><span>Tap a lesson</span></div>
+        <div id="bkList"></div>
       </div>
     </div>
 
@@ -1187,6 +1298,17 @@
           <span class="chev">&#8250;</span>
         </button>
       </div>
+    </div>
+
+
+    <div class="subpage" id="pageLesson">
+      <div class="subpage-head">
+        <button class="back-btn" data-back="pageLesson" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>
+        </button>
+        <h2 class="subpage-title" id="lessonHead">Lesson</h2>
+      </div>
+      <div id="lessonBody"></div>
     </div>
 
     <!-- Avatar picker -->
@@ -2744,6 +2866,88 @@ function tgClosest(el, attr){
     window.refreshHome = function(){ baseRefresh(); tgHomeStats(); };
   }
 })();
+
+</script>
+<script>
+
+/* =========================================================
+   CURRICULUM SUMMARY — book view opened from the Exams tab
+   ========================================================= */
+var SUMMARY = [{"no":1,"unit":1,"title":"Types of Chemical Reactions","defs":[["Chemical reaction","A process in which substances change into new substances with different properties."],["Combination reaction","Two or more substances join together to form a single product."],["Decomposition reaction","One compound breaks down into two or more simpler substances."],["Single displacement","An element replaces another element in a compound."],["Double displacement","Two compounds exchange their ions and form two new compounds."],["Precipitate","An insoluble solid that separates when two solutions are mixed."],["Catalyst","A substance that changes the rate of a reaction without being used up."],["Exothermic reaction","A reaction that gives out heat to its surroundings."],["Endothermic reaction","A reaction that takes in heat from its surroundings."],["Coefficient","The small whole number written before a formula to make the atoms equal on both sides."]],"laws":[["Law of conservation of mass","The total mass of the reactants equals the total mass of the products."],["Balancing","Count the atoms of each element on both sides, then place coefficients until the numbers are equal. Never change a subscript inside a formula."],["Mass calculation","Mass of product = mass of reactant 1 + mass of reactant 2 (for example 7 g iron + 4 g sulfur give 11 g iron sulfide)."]],"points":["2Mg + O2 gives 2MgO: combination, a bright white light and a white ash. A crucible with magnesium gets heavier because oxygen from the air is added.","Fe + S gives FeS on strong heating: iron sulfide, a black solid.","CaCO3 gives CaO + CO2 on strong heating: thermal decomposition. The CO2 turns limewater milky.","CuCO3 is green and turns black on heating because black copper oxide (CuO) is left.","2H2O2 gives 2H2O + O2 with manganese dioxide as a catalyst: faster, but the total mass of oxygen obtained stays the same.","2AgCl gives 2Ag + Cl2 in sunlight: photochemical decomposition. Silver chloride turns grey.","Zn + CuSO4 gives ZnSO4 + Cu: single displacement. The blue colour of the solution fades and reddish-brown copper is deposited.","Cu + 2AgNO3 gives Cu(NO3)2 + 2Ag: a more reactive metal displaces a less reactive one.","Pb(NO3)2 + 2KI gives PbI2 + 2KNO3: double displacement, yellow precipitate of lead iodide.","AgNO3 + NaCl gives AgCl + NaNO3: white precipitate of silver chloride.","A metal displaces another only if it is more reactive. Copper cannot displace zinc from zinc sulfate.","Carbon dioxide passed through limewater gives a white precipitate of calcium carbonate. Passed for a long time, the precipitate dissolves again.","Rusting of iron is slow oxidation, sometimes called slow combustion. Painting keeps out air and water, so the iron does not rust."],"exams":["Give a reason: the mass of a crucible increases after magnesium burns; the blue colour of copper sulfate fades when zinc is added; copper cannot displace zinc; decomposition usually needs a continuous supply of energy.","What happens when: magnesium is burnt in air; iron is heated with sulfur; dilute hydrochloric acid is added to zinc; lead nitrate is mixed with potassium iodide; silver chloride is left in sunlight.","Balance an equation, then state the total number of atoms on each side.","Use the law of conservation of mass to calculate a missing mass.","Compare combination with decomposition, single with double displacement, balanced with skeleton equation."]},{"no":2,"unit":1,"title":"Combustion and Environmental Pollution","defs":[["Complete combustion","Burning a fuel in a plentiful supply of oxygen so that only carbon dioxide and water are produced."],["Incomplete combustion","Burning a fuel in a limited supply of air, producing carbon monoxide and soot."],["Soot","Fine particles of carbon released when a fuel burns without enough oxygen."],["Carbon monoxide","The poisonous gas of incomplete combustion that binds to haemoglobin in the blood."],["Acid rain","Rain with a pH lower than 5.6, caused by gases released when fuels burn."],["Greenhouse effect","The trapping of heat near the surface of the Earth by certain gases in the atmosphere."],["Greenhouse gas","A gas that absorbs heat radiated from the Earth, such as carbon dioxide, methane and water vapour."],["Global warming","The rise in the average temperature of the Earth caused by extra greenhouse gases."],["Catalytic converter","A device that uses a catalyst to turn harmful exhaust gases into less harmful ones."]],"laws":[["Complete combustion","CH4 + 2O2 gives CO2 + 2H2O. A hydrocarbon in plenty of oxygen gives carbon dioxide and water."],["Incomplete combustion","Carbon burnt in a limited supply of oxygen gives carbon monoxide: 2C + O2 gives 2CO."],["Acid rain","S + O2 gives SO2, then SO2 + H2O gives H2SO3. Carbon dioxide forms carbonic acid: CO2 + H2O gives H2CO3."],["Mass calculation","Masses of products come from the balanced equation: 16 g of methane gives 44 g of carbon dioxide and 36 g of water."]],"points":["Carbon monoxide is far more dangerous than carbon dioxide because it binds to haemoglobin, so the blood carries no oxygen. It has no smell, so a person can be poisoned without noticing.","A yellow, smoky flame means incomplete combustion: the burner needs adjusting to let in more air.","Normal rainwater is already slightly acidic because carbon dioxide dissolves in it to form carbonic acid. It is called acid rain only below pH 5.6.","Acid rain attacks buildings of limestone and marble (calcium carbonate), acidifies lakes and harms plants and soil.","Coal that contains sulfur produces sulfur dioxide when burnt, so it causes more acid rain than natural gas.","A catalytic converter turns carbon monoxide, nitrogen oxides and unburnt fuel into carbon dioxide, nitrogen and water. It cannot be used with leaded petrol.","A room heated by a fuel-burning stove must be ventilated, or carbon monoxide builds up.","Forests remove carbon dioxide from the air, so cutting them down raises the amount of greenhouse gas.","Renewable sources such as solar, wind and hydroelectric power produce no carbon dioxide when they run."],"exams":["Give a reason: carbon monoxide is more dangerous than carbon dioxide in a closed room; a gas cooker gives a yellow smoky flame; normal rainwater is already slightly acidic; acid rain damages limestone.","What happens when: a burning candle is covered with a jar; carbon monoxide enters the blood; sulfur dioxide dissolves in rainwater; the air hole of a Bunsen burner is closed.","Compare complete with incomplete combustion, carbon dioxide with carbon monoxide, greenhouse effect with global warming.","Calculate the mass of carbon dioxide formed when a given mass of fuel burns completely.","Describe a graph of carbon dioxide or temperature against time, and give one cause and one consequence of the trend."]},{"no":3,"unit":1,"title":"Smoking and Its Risks","defs":[["Nicotine","The addictive drug present in tobacco smoke. It is a stimulant."],["Tar","The sticky brown substance in smoke that deposits in the lungs and causes cancer."],["Carbon monoxide","The gas in smoke that binds to haemoglobin about 200 times more strongly than oxygen."],["Cilia","The tiny hairs lining the airways that sweep mucus and dust upwards."],["Emphysema","The disease in which the walls of the alveoli break down, so the surface for gas exchange is lost."],["Passive smoking","Breathing in smoke produced by other people's cigarettes."],["Addiction","A dependence on a drug, so that the body needs it and stopping causes withdrawal symptoms."]],"laws":[["Tar per year","Mass of tar = number of cigarettes per day x mass of tar per cigarette x 365 days."],["Heart rate","Extra beats = cigarettes per day x rise in beats per minute x minutes the rise lasts."],["Oxygen lost","If carbon monoxide occupies a percentage of the haemoglobin, the volume of oxygen lost = that percentage of the volume the blood can normally carry."]],"points":["Nicotine raises the heart rate and blood pressure and narrows the blood vessels, so it increases the risk of a heart attack.","Tar coats the lungs and turns them from pink to brown. It paralyses and destroys the cilia, so mucus and dust stay in the airways: this causes the smoker's cough and repeated chest infections.","Tar contains substances that cause cancer, especially lung cancer.","Carbon monoxide takes the place of oxygen on haemoglobin, so less oxygen reaches the muscles and the smoker tires quickly.","In emphysema the walls of the alveoli break down, the surface area for gas exchange falls, and the smoker becomes short of breath.","A pregnant woman who smokes gives her baby less oxygen, so the baby is likely to have a low birth weight.","Passive smoking is a health risk for children and other people in the same room, which is why smoking is banned in enclosed public places.","A person who stops smoking gradually recovers: the cilia work again and the risk of disease falls."],"exams":["Give a reason: a smoker tires quickly when climbing stairs; smoking is an addiction and not only a habit; a smoker's blood carries less oxygen; passive smoking is a risk for children.","What happens when: tar reaches the cilia; carbon monoxide is breathed in; the walls of the alveoli are destroyed; nicotine reaches the brain.","Compare tar with carbon monoxide, a smoker's lung with a healthy lung, active with passive smoking.","Calculate the mass of tar a smoker takes in during a year.","Describe a graph of heart rate after one cigarette and explain the cause of the change."]},{"no":4,"unit":2,"title":"Electric Current","defs":[["Electric current intensity","The rate of flow of electric charge through a conductor."],["Potential difference","The work done in moving a unit charge between two points in a circuit."],["Electrical resistance","The opposition a conductor offers to the flow of electric current."],["Conductor","A material that allows electric current to pass through it easily."],["Insulator","A material that does not allow electric current to pass through it."],["Ammeter","The instrument used to measure current intensity. It is connected in series."],["Voltmeter","The instrument used to measure the potential difference between two points. It is connected in parallel."],["Ohmic conductor","A conductor whose resistance stays constant when the current through it changes."]],"laws":[["Current intensity","I = Q / t. One ampere is one coulomb per second."],["Potential difference","V = W / Q. One volt is one joule per coulomb."],["Ohm's law","V = I x R at constant temperature, so I = V / R and R = V / I. The resistance is measured in ohms."],["Graph","For an ohmic conductor the graph of V against I is a straight line through the origin, and its slope equals the resistance."]],"points":["The ammeter is connected in series because the whole current of the circuit must pass through it. It has a very low resistance.","The voltmeter is connected in parallel with the component, and it has a very high resistance so that almost no current passes through it.","The resistance of a wire increases when its length increases, decreases when it is made thicker, and depends on the material. It rises as the temperature of a metal rises.","Copper is used for connecting wires because it is a good conductor. Rubber or plastic covers the wire because it is an insulator.","The filament of a lamp is made of a metal of high resistance, so it becomes very hot and glows.","A thin wire gets hotter than a thick wire carrying the same current, because its resistance is higher.","A bird can stand on a high-voltage wire because both feet are at almost the same potential difference, so no current passes through its body.","If the potential difference across a fixed resistor is doubled, the current doubles (Ohm's law)."],"exams":["Calculate the current, the charge, the potential difference or the resistance from Ohm's law, and the charge from Q = I x t.","State why the ammeter is connected in series and the voltmeter in parallel.","Explain what is meant by one ampere, one volt and one ohm.","Read a V-I graph and calculate the resistance of the conductor from its slope.","Give a reason: copper is used for wires and rubber for the covering; a lamp filament has a high resistance; the resistance of a wire increases when its length increases."]},{"no":5,"unit":2,"title":"Electric Circuits","defs":[["Series connection","A connection in which the components form a single path for the current."],["Parallel connection","A connection in which the current has more than one path to follow."],["Fuse","A safety device containing a wire of low melting point that melts when the current is too large."],["Circuit breaker","A reusable safety device that switches off the circuit when the current exceeds a set value."],["Live wire","The wire in a mains cable that carries current to the appliance at a high potential."],["Neutral wire","The wire that completes the circuit and is kept at zero potential."],["Earth wire","The safety wire connected to the metal case of an appliance and kept at zero potential."],["Short circuit","A connection of very low resistance between two points, so a very large current flows."],["Total resistance","The combined opposition to current of a group of components connected together."]],"laws":[["Series","R total = R1 + R2 + R3 ... The current is the same through every component, and the potential differences add up to the supply."],["Parallel","1 / R total = 1 / R1 + 1 / R2 ... The potential difference is the same across every branch, the branch currents add up, and the total resistance is less than the smallest branch."],["Power and energy","P = V x I, and energy in kilowatt-hours = power in kilowatts x time in hours. Cost = energy x price per kilowatt-hour."]],"points":["Household appliances are connected in parallel so that each receives the full supply potential difference and works independently. If one fails, the others keep working.","A fuse is connected in series in the live wire, and its wire has a low melting point so it melts and breaks the circuit before damage is done.","Never replace a fuse with one of a higher rating: the cable may overheat before the fuse melts.","A circuit breaker works like a fuse but can be reset and used again, so it is preferred in modern houses.","The switch is connected in the live wire so that the appliance is dead when the switch is open.","The earth wire protects the user: if the live wire touches the metal case, the current goes to earth and the fuse blows.","A thick cable is used for a heater and a thin one for a table lamp, because the heater draws a much larger current.","In a series circuit the ammeter reads the same on both sides of a lamp. Two identical lamps in parallel are brighter than the same two in series.","Adding a resistor in series reduces the current in the whole circuit. Adding one in parallel reduces the total resistance and increases the current drawn from the supply."],"exams":["Calculate the total resistance and the current drawn from the battery for resistors in series and then in parallel.","Calculate the current in each branch of a parallel circuit and the total current.","Give a reason: appliances are connected in parallel; the fuse is fitted in the live wire; the fuse wire has a low melting point; the metal case of a washing machine is earthed.","State the consequences of replacing a 3 A fuse with a 13 A fuse, or of a short circuit in a house.","Calculate the energy used in kilowatt-hours and its cost for an appliance used for a given time."]},{"no":6,"unit":2,"title":"Electric and Magnetic Forces","defs":[["Magnetic field","The region around a magnet in which its magnetic force acts."],["Magnetic poles","The two ends of a magnet where its force is strongest."],["Electromagnet","A temporary magnet made by passing a current through a coil wound around a soft iron core."],["Electric motor","A device that turns electrical energy into movement (mechanical energy)."],["Electric generator","A device that turns movement into electrical energy."],["Electromagnetic induction","The production of a current in a conductor by a changing magnetic field."],["Motor effect","The force on a wire carrying a current when it is placed in a magnetic field."],["Relay","A switch worked by an electromagnet rather than by hand."],["Commutator","The part of a motor that reverses the current in the coil every half turn."]],"laws":[["Poles","Like poles repel each other, unlike poles attract."],["Field lines","Outside a magnet the field lines run from the north pole to the south pole."],["Electromagnet strength","The field is stronger with more turns of wire, with a larger current, and with a soft iron core."],["Generator","The potential difference increases when the coil turns faster or has more turns."]],"points":["A soft iron core is used in an electromagnet because soft iron is easily magnetised and loses its magnetism when the current stops, so a crane can drop the scrap it lifted.","A permanent magnet loses its magnetism when it is hammered or heated strongly. Cut a bar magnet in two and you get two magnets, each with a north and a south pole.","In a motor the current in the coil is reversed by the commutator every half turn, so the coil keeps turning in the same direction. Swap the battery connections and the motor turns the other way.","A generator produces no current when its coil is held still, because the magnetic field through the coil is not changing.","A relay lets a small current in one circuit switch on a large current in another, for example a dashboard switch working the headlights of a car.","An electric bell rings continuously while its button is pressed because the electromagnet repeatedly makes and breaks the contact.","A compass needle turns when it is placed near a wire carrying a current: this shows the magnetic effect of a current.","Two parallel wires carrying currents in the same direction attract each other.","The magnetic field of the Earth protects living things from charged particles coming from the Sun."],"exams":["Compare a permanent magnet with an electromagnet, and a motor with a generator.","Give a reason: a soft iron core is used instead of steel; a generator produces no current when its coil is still; the direction of a motor reverses when the battery is swapped.","State two ways to make the field of an electromagnet stronger.","Name the device in a figure, label its parts and state the energy change that takes place.","State what happens when a magnet is moved quickly through a coil, or when the coil of a generator rotates faster."]},{"no":7,"unit":3,"title":"Heredity and Variation","defs":[["Gene","The unit of heredity that controls a single characteristic."],["Allele","The alternative forms of a gene that control the same characteristic."],["Dominant allele","The allele that shows its effect even when only one copy is present."],["Recessive allele","The allele that shows its effect only when two copies are present."],["Homozygous","An organism that carries two identical alleles for a trait."],["Heterozygous","An organism that carries two different alleles for a trait."],["Genotype","The genetic make-up of an organism."],["Phenotype","The observable characteristics of an organism."],["Mutation","A permanent change in the genetic material of a cell."],["Meiosis","The type of cell division that produces gametes with half the number of chromosomes."]],"laws":[["Segregation","The two alleles of a gene separate during gamete formation, so each gamete carries only one of them."],["Tt x Tt","Genotypes 1 TT : 2 Tt : 1 tt, so the phenotype ratio is 3 tall : 1 short."],["Tt x tt","Half the offspring are Tt (tall) and half are tt (short), a ratio of 1 : 1."],["Chromosome number","A human body cell has 46 chromosomes, a gamete has 23, and the zygote formed at fertilisation has 46 again."]],"points":["Genes are carried on thread-like structures called chromosomes.","Mendel chose pea plants because they are easy to grow, have clear characteristics, and he could control which plants crossed.","A recessive trait can disappear for a generation and then reappear when two carriers are crossed.","Two brown-eyed parents can have a blue-eyed child if both parents carry the recessive allele for blue eyes.","An organism with the genotype Tt shows the same phenotype as one with TT, because T is dominant.","In a Punnett square the gametes of one parent are written along the top, the gametes of the other along the side, and the possible offspring in the boxes of the grid.","Human males produce two kinds of gametes, those carrying X and those carrying Y. Two X chromosomes give a girl, X and Y give a boy.","Some genetic diseases are more common in boys because the allele is carried on the X chromosome and boys have only one.","A mutation in a gamete can be inherited by the children. A mutation in a body cell, such as a skin cell, is not inherited.","A test cross is used to find out whether a tall plant is pure (TT) or hybrid (Tt)."],"exams":["Draw a Punnett square, then state the genotype ratio and the phenotype ratio.","Calculate the expected number of tall and short plants from a given number of seeds.","Explain how two brown-eyed parents can have a blue-eyed child, or why a recessive trait reappears after one generation.","Give a reason: gametes contain half the number of chromosomes; a mutation in a skin cell is not inherited; identical twins are not exactly identical in every trait.","Compare dominant with recessive, genotype with phenotype, homozygous with heterozygous, mitosis with meiosis."]},{"no":8,"unit":3,"title":"Natural and Artificial Selection","defs":[["Natural selection","The process by which organisms better adapted to their environment survive and reproduce."],["Artificial selection","The process by which humans select which organisms to breed."],["Adaptation","Any characteristic that helps an organism survive in its environment."],["Variation","The differences between individuals of the same species."],["Mutation","A permanent change in the genetic material that creates new variation."],["Breed","A group of animals of the same species bred by humans for particular features."],["Species","A group of organisms that can breed together and produce fertile offspring."],["Survival of the fittest","The survival and reproduction of the individuals best suited to their habitat."],["Resistance","The ability of a population to survive a chemical such as an antibiotic or a pesticide."]],"laws":[["Darwin's theory","Organisms produce far more offspring than can survive, they vary, they compete, and the best adapted survive and pass on their characteristics."],["Source of variation","Mutation is the main source of new variation, and variation is the raw material of natural selection."],["Rate of change","A characteristic that gives an advantage becomes more common over many generations, because the individuals that carry it leave more offspring."]],"points":["A white rabbit survives better than a brown one in a snowy habitat because it is less easily seen by predators.","Overuse of antibiotics kills the bacteria that are not resistant and leaves the resistant ones, so a resistant population builds up and the antibiotic stops working.","The same happens with a pesticide used repeatedly: resistant insects survive and multiply.","Artificial selection has produced the breeds of dogs, cows that give more milk, and crops with higher yields.","Inbreeding concentrates weaknesses, so a breed can become less healthy over time.","Structural adaptation is a body part, behavioural adaptation is the way an organism behaves, and physiological adaptation is a working process inside the body.","An organism well adapted to one habitat may not survive in another.","The fossil record provides evidence that living things have changed over long periods of time.","Darwin's theory was not accepted at first because it contradicted the belief that species never change."],"exams":["Compare natural selection with artificial selection, and structural with behavioural adaptation.","Give a reason: organisms produce more offspring than can survive; a mutation that gives an advantage becomes more common; overuse of antibiotics leads to resistant bacteria.","State what happens to a population of insects when the same pesticide is used repeatedly.","Give one example of a structural, a behavioural and a physiological adaptation.","Explain how the giraffe's long neck can be described as an adaptation."]},{"no":9,"unit":4,"title":"The Fossil Record","defs":[["Fossil","The remains or traces of a living thing preserved in rock."],["Sedimentary rock","The rock type formed in layers from sediment and most likely to contain fossils."],["Mould","An impression left in rock in the shape of an organism after its body dissolved."],["Cast","A copy of an organism formed when minerals fill the space left by its body."],["Law of superposition","The law stating that lower layers of undisturbed rock are older than those above them."],["Radioactive dating","The method of finding the actual age of a rock by measuring radioactive decay."],["Half-life","The time taken for half the atoms of a radioactive element to decay."],["Index fossil","A fossil of a species that existed for a short time over a wide area, used to date rocks."],["Trace fossil","A fossil such as a footprint, a burrow or droppings, left by an organism and not part of its body."]],"laws":[["Law of superposition","In undisturbed layers the lowest layer is the oldest and the highest is the youngest."],["Half-life","After n half-lives the fraction of the element remaining is (1/2) to the power n. After one half-life 1/2 remains, after two 1/4, after three 1/8."],["Age from a percentage","If 25 per cent of the carbon-14 remains, two half-lives have passed: 2 x 5,700 = 11,400 years."]],"points":["Most fossils are found in sedimentary rock because it forms in layers and can bury an organism quickly. Igneous rock forms from molten material and destroys any remains.","An organism with hard parts such as bones, shells or teeth is more likely to be fossilised than a soft-bodied one like a jellyfish.","Rapid burial is important: if the soft parts decay before burial, only the hard parts can be preserved.","A mould is the cavity left in the rock. A cast is formed when that cavity is later filled with minerals.","Insects trapped in resin are preserved whole in amber, and show fine details that bones do not.","Carbon-14 is used to date material that was once living, such as wood and bone, but not material older than about 50,000 years.","Index fossils make it possible to compare rocks in places far apart, because the same fossil in two layers means the layers are about the same age.","The fossil record is incomplete, because most organisms decay without leaving a trace.","Fossils of sea creatures found high in mountains show that those rocks were once under water.","The same fossil species found on two continents suggests that the continents were once joined."],"exams":["State which rock layer is the oldest and give the reason, naming the law you used.","Calculate the age of a rock or the fraction remaining from its half-life.","Compare a mould with a cast, a body fossil with a trace fossil, relative with radioactive dating.","Give a reason: most fossils are found in sedimentary rock; rapid burial is important; the fossil record is incomplete.","Explain what a fossil in a layer of limestone tells you about the environment at the time."]},{"no":10,"unit":4,"title":"Geological Time","defs":[["Geological time scale","The division of geological time based on the sequence of rock layers and the fossils in them."],["Era","A long division of geological time in which the forms of life were characteristic."],["Period","A division of an era of geological time."],["Mass extinction","The dying out of a very large number of species within a short period of geological time."],["Pangaea","The single huge land mass that is believed to have existed before the continents separated."],["Continental drift","The theory that the continents have moved slowly over the Earth's surface."],["Precambrian","The longest stretch of geological time, before complex life, when the first living things appeared."],["Palaeontologist","A scientist who studies fossils to learn about the history of life."]],"laws":[["Order of the eras","Precambrian, then Palaeozoic, then Mesozoic, then Cenozoic."],["Earth's age","The Earth is about 4,600 million years old. A percentage of Earth's history = length of the division divided by 4,600 million, multiplied by 100."],["Timeline","On a bar of a given length representing 4,600 million years, the length for a division = its duration divided by 4,600 million, multiplied by the length of the bar."]],"points":["The time scale is arranged with the oldest rocks at the bottom and the youngest at the top, following the law of superposition.","It is divided into eras because the forms of life changed, not because the divisions are equal lengths of time.","In the Palaeozoic era life moved onto land; in the Mesozoic the dinosaurs lived; the Mesozoic ended 66 million years ago; in the Cenozoic mammals became the dominant land animals.","A mass extinction is followed by the rapid appearance of many new species, because the survivors spread into empty habitats.","The Permian extinction is the largest in the history of life. The extinction of the dinosaurs marks the boundary between the Mesozoic and the Cenozoic and is linked to a large asteroid impact.","The theory of continental drift was proposed by Wegener and was rejected at first.","Evidence for continental drift: the same fossils and rock types on continents that are now far apart, matching coastlines, and the rocks of the ocean floor.","Pangaea began to break apart about 200 million years ago.","Coal deposits found in places that now have a cold climate show that those places were once warm and wet.","Human activity is raising the rate of extinction today."],"exams":["Name the eras in order and state one form of life that appeared in each.","Calculate how long an era lasted from a timeline, or the percentage of Earth's history it represents.","Give a reason: the extinction of the dinosaurs is placed at the end of the Mesozoic; the same plant fossils are found on several continents; the boundaries between eras are drawn where the fossils change suddenly.","State what happens after a mass extinction, and give one cause of a mass extinction.","Give one piece of evidence for continental drift."]}];
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function buildBook(){
+  var list = document.getElementById('bkList');
+  if (!list) return;
+  list.innerHTML = SUMMARY.map(function(l){
+    return '<button class="bk-row" data-lesson="' + l.no + '">' +
+      '<span class="bk-no">' + l.no + '</span>' +
+      '<span class="bk-tx"><b>Lesson ' + l.no + '</b><span>' + esc(l.title) + '</span></span>' +
+      '<span class="bk-un">Unit ' + l.unit + '</span>' +
+    '</button>';
+  }).join('');
+  Array.prototype.slice.call(list.querySelectorAll('[data-lesson]')).forEach(function(b){
+    b.addEventListener('click', function(){
+      openLesson(parseInt(b.getAttribute('data-lesson'), 10));
+    });
+  });
+}
+
+function openLesson(no){
+  var l = null;
+  for (var i = 0; i < SUMMARY.length; i++) if (SUMMARY[i].no === no) l = SUMMARY[i];
+  if (!l) return;
+  var head = document.getElementById('lessonHead');
+  var body = document.getElementById('lessonBody');
+  head.textContent = 'Lesson ' + l.no;
+
+  var html = '<div class="ls-hero"><p>Unit ' + l.unit + ' &middot; Lesson ' + l.no + '</p><h3>' + esc(l.title) + '</h3></div>';
+
+  html += '<div class="ls-sec"><h4>Definitions</h4>' + l.defs.map(function(d){
+    return '<div class="ls-def"><b>' + esc(d[0]) + '</b><span>' + esc(d[1]) + '</span></div>';
+  }).join('') + '</div>';
+
+  html += '<div class="ls-sec"><h4>Laws and formulas</h4>' + l.laws.map(function(d){
+    return '<div class="ls-law"><b>' + esc(d[0]) + '</b><span>' + esc(d[1]) + '</span></div>';
+  }).join('') + '</div>';
+
+  html += '<div class="ls-sec"><h4>Key points</h4>' + l.points.map(function(t){
+    return '<div class="ls-pt"><span>' + esc(t) + '</span></div>';
+  }).join('') + '</div>';
+
+  html += '<div class="ls-sec"><h4>Questions that recur in exams</h4>' + l.exams.map(function(t){
+    return '<div class="ls-q"><span>' + esc(t) + '</span></div>';
+  }).join('') + '</div>';
+
+  html += '<p class="ls-note">Summarised from the term 1 Science curriculum. Where a question needs a figure, the paper gives you the apparatus or graph and asks what it shows.</p>';
+
+  body.innerHTML = html;
+  openPage('pageLesson');
+  var p = document.getElementById('pageLesson');
+  if (p) p.scrollTop = 0;
+}
+
+buildBook();
+
+/* Route the far-right nav item (Exams) to the book view */
+var __htnSetScreen = setScreen;
+setScreen = function(index){
+  __htnSetScreen(index);
+  var bv = document.getElementById('bookView');
+  var hv = document.getElementById('homeView');
+  if (!bv) return;
+  if (index === 4){
+    if (hv) hv.classList.remove('show');
+    bv.classList.add('show');
+    bv.scrollTop = 0;
+    if (topbarEl) topbarEl.classList.add('gone');
+  } else {
+    bv.classList.remove('show');
+  }
+};
 
 </script>
 </body>
