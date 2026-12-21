@@ -2124,6 +2124,15 @@
     }
   })();
 
+  // the roof slab is one mesh of its own, so the merge leaves it in place: keep a handle on it
+  window.__ceilMeshes = [];
+  scene.traverse(function (o) {
+    if (!o.isMesh) return;
+    var cb = new THREE.Box3().setFromObject(o);
+    if (!isFinite(cb.max.x)) return;
+    if (cb.min.y > 4.2 && (cb.max.x - cb.min.x) > 3 && (cb.max.z - cb.min.z) > 3) window.__ceilMeshes.push(o);
+  });
+
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
@@ -2318,7 +2327,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   }
   function enter() {
     mode = true; window.__dm = true;
-    if (dept.ceil) dept.ceil.visible = false;
+    (window.__ceilMeshes || []).forEach(function (m) { m.visible = false; });
     bar.style.display = 'flex';
     btn.textContent = 'Done';
     cam.set(0, 13.5, 1.5, 0, -1.1);
@@ -2326,7 +2335,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   }
   function leave() {
     mode = false; window.__dm = false;
-    if (dept.ceil) dept.ceil.visible = true;
+    (window.__ceilMeshes || []).forEach(function (m) { m.visible = true; });
     bar.style.display = 'none';
     btn.textContent = 'Design';
     cur = null;
