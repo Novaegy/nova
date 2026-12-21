@@ -2315,9 +2315,9 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     var cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     var w = Math.max(7, b.max.x - b.min.x), dp = Math.max(7, b.max.z - b.min.z);
     var need = Math.max(w * 1.05, dp * 0.72);
-    var y = Math.min(15, 5.5 + need * 1.05);
-    var back = need * 0.34;
-    cam.set(cx, y, cz + back, 0, -Math.atan2(y - 0.8, back));
+    var y = Math.min(11, 3.6 + need * 0.42);
+    var back = need * 0.78;
+    cam.set(cx, y, cz + back, 0, -Math.atan2(y - 1.0, back));
   }
   function pick(d, el) {
     cur = d;
@@ -2328,6 +2328,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   function enter() {
     mode = true; window.__dm = true;
     (window.__ceilMeshes || []).forEach(function (m) { m.visible = false; });
+    var rs = document.getElementById('respawn'); if (rs) rs.style.display = 'none';
     bar.style.display = 'flex';
     btn.textContent = 'Done';
     cam.set(0, 13.5, 1.5, 0, -1.1);
@@ -2336,6 +2337,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   function leave() {
     mode = false; window.__dm = false;
     (window.__ceilMeshes || []).forEach(function (m) { m.visible = true; });
+    var rs2 = document.getElementById('respawn'); if (rs2) rs2.style.display = '';
     bar.style.display = 'none';
     btn.textContent = 'Design';
     cur = null;
