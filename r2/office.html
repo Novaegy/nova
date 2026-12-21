@@ -2060,8 +2060,8 @@
     scene.add(mesh);
   })();
 
-  var DEPT = { static: new THREE.Group(), eng: new THREE.Group(), design: new THREE.Group(), sales: new THREE.Group() };
-  scene.add(DEPT.static); scene.add(DEPT.eng); scene.add(DEPT.design); scene.add(DEPT.sales);
+  var DEPT = { static: new THREE.Group(), eng: new THREE.Group(), design: new THREE.Group(), sales: new THREE.Group(), ceil: new THREE.Group() };
+  scene.add(DEPT.static); scene.add(DEPT.eng); scene.add(DEPT.design); scene.add(DEPT.sales); scene.add(DEPT.ceil);
   window.__dept = DEPT;
   // ---- collapse the static scene: one draw call per material ----
   (function mergeStatics() {
@@ -2084,7 +2084,8 @@
       var wp = new THREE.Vector3(); m.getWorldPosition(wp);
       bb.setFromObject(m);
       var big = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) > 4.0;
-      var dep = (big || bb.max.y > 2.3) ? 'static' : (wp.x < -2.2 ? 'eng' : (wp.x > 4.2 ? 'sales' : 'design'));
+      var isCeil = bb.min.y > 2.6 && (bb.max.x - bb.min.x) > 3.0 && (bb.max.z - bb.min.z) > 3.0;
+      var dep = isCeil ? 'ceil' : ((big || bb.max.y > 2.3) ? 'static' : (wp.x < -2.2 ? 'eng' : (wp.x > 4.2 ? 'sales' : 'design')));
       var key = m.material.uuid + '|' + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0) + '|' + dep;
       if (!groups[key]) { groups[key] = { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, dep: dep, items: [] }; order.push(key); }
       groups[key].items.push(m);
@@ -2317,6 +2318,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   }
   function enter() {
     mode = true; window.__dm = true;
+    if (dept.ceil) dept.ceil.visible = false;
     bar.style.display = 'flex';
     btn.textContent = 'Done';
     cam.set(0, 13.5, 1.5, 0, -1.1);
@@ -2324,6 +2326,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   }
   function leave() {
     mode = false; window.__dm = false;
+    if (dept.ceil) dept.ceil.visible = true;
     bar.style.display = 'none';
     btn.textContent = 'Design';
     cur = null;
