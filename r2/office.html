@@ -1993,8 +1993,7 @@
     if (keys.arrowdown) pitch = Math.max(-1.2, pitch - 1.2 * dt);
 
     drawPad(dt);
-    slideAround(pos);
-    clampToZones(pos);
+    if (!window.__dm) { slideAround(pos); clampToZones(pos); }
     camera.position.copy(pos);
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
@@ -2302,11 +2301,13 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     var g = dept[d];
     if (!g) return;
     var b = box3(g);
-    if (!isFinite(b.max.x)) { cam.set(0, 12, 2, 0, -1.1); return; }
+    if (!isFinite(b.max.x)) { cam.set(0, 14, 6, 0, -1.2); return; }
     var cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
-    var w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-    var h = Math.min(18, Math.max(7, w * 1.25));
-    cam.set(cx, h, cz + h * 0.55, 0, -0.95);
+    var w = Math.max(7, b.max.x - b.min.x), dp = Math.max(7, b.max.z - b.min.z);
+    var need = Math.max(w * 1.05, dp * 0.72);
+    var y = Math.min(15, 5.5 + need * 1.05);
+    var back = need * 0.34;
+    cam.set(cx, y, cz + back, 0, -Math.atan2(y - 0.8, back));
   }
   function pick(d, el) {
     cur = d;
@@ -2315,14 +2316,14 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     frame(d);
   }
   function enter() {
-    mode = true;
+    mode = true; window.__dm = true;
     bar.style.display = 'flex';
     btn.textContent = 'Done';
     cam.set(0, 13.5, 1.5, 0, -1.1);
     pick('design', chips['design']);
   }
   function leave() {
-    mode = false;
+    mode = false; window.__dm = false;
     bar.style.display = 'none';
     btn.textContent = 'Design';
     cur = null;
@@ -2366,6 +2367,14 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   el.addEventListener('mousedown', down);
   el.addEventListener('mousemove', move);
   el.addEventListener('mouseup', up);
+
+  try {
+    var dm = (location.search + location.hash).match(/dm=(1|eng|design|sales)/);
+    if (dm) setTimeout(function () {
+      if (!mode) btn.click();
+      if (dm[1] !== '1') pick(dm[1], chips[dm[1]]);
+    }, 300);
+  } catch (e1) {}
 })();
 
 </script>
