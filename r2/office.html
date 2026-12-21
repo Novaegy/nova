@@ -2174,6 +2174,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     ["Martha",-10.4,0.1,1.5708,1.0]
   ];
   var scn = window.__scene || window.scene;
+  window.__t = { nav: (performance.timing ? performance.timing.navigationStart : 0), boot: performance.now(), first: 0, firstChar: 0, all: 0, frames: 0 };
   var loader = new THREE.GLTFLoader();
   var mixers = [], clock = new THREE.Clock(), spawned = 0, target = Math.min(CAST_MAX, SEATS.length);
   var note = document.getElementById('stafflog');
@@ -2214,6 +2215,8 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
       o.position.set(s[1], -box.min.y * sc + 0.02, s[2]);
       o.rotation.y = s[3];
       scn.add(o); castRoots.push(o);
+      if (!window.__t.firstChar) { window.__t.firstChar = performance.now(); }
+      if (castRoots.length === target) { window.__t.all = performance.now(); }
       if (g.animations && g.animations.length) {
         var mx = new THREE.AnimationMixer(o);
         mx.clipAction(g.animations[0]).play();
@@ -2233,6 +2236,8 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   btn.addEventListener('click', function () { say('r2 respawning'); spawnAll(); });
   (function tick() {
     requestAnimationFrame(tick);
+    if (!window.__t.first) { window.__t.first = performance.now(); }
+    window.__t.frames++;
     var dt = Math.min(0.05, clock.getDelta());
     for (var i = 0; i < mixers.length; i++) mixers[i].update(dt);
   })();
