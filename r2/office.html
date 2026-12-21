@@ -149,6 +149,32 @@
   MAT.deskTop.map = deskTex;
   MAT.deskTop.roughness = 0.55;
   MAT.wall.map = plasterTex;
+  MAT.wall.color = col(0xe7e1d6);
+  MAT.concrete.color = col(0xdcd7ce);
+  var lam = (function () {
+    var S = 256, c = document.createElement("canvas"); c.width = c.height = S;
+    var g = c.getContext("2d");
+    g.fillStyle = "#c9a074"; g.fillRect(0, 0, S, S);
+    for (var i = 0; i < 240; i++) {
+      var y = Math.random() * S;
+      g.strokeStyle = "rgba(" + (120 + Math.random() * 60 | 0) + "," + (86 + Math.random() * 40 | 0) + "," + (52 + Math.random() * 26 | 0) + "," + (0.05 + Math.random() * 0.16).toFixed(2) + ")";
+      g.lineWidth = 0.6 + Math.random() * 1.8;
+      g.beginPath(); g.moveTo(0, y);
+      for (var x = 0; x <= S; x += 16) g.lineTo(x, y + Math.sin((x + i) * 0.02) * 2.4);
+      g.stroke();
+    }
+    g.globalAlpha = 0.08;
+    for (var k = 0; k < 1200; k++) { g.fillStyle = Math.random() > 0.5 ? "#fff" : "#6b4a2a"; g.fillRect(Math.random() * S, Math.random() * S, 2, 1); }
+    g.globalAlpha = 1;
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    if (t.encoding !== undefined) t.encoding = THREE.sRGBEncoding;
+    return t;
+  })();
+  MAT.deskTop.map = lam;
+  MAT.deskTop.color = col(0xffffff);
+  MAT.deskTop.roughness = 0.48;
   var fabricTex = mottleTexture(0.9, 1.0, 64);
   fabricTex.repeat.set(3, 3);
   MAT.fabricB.map = fabricTex; MAT.fabricW.map = fabricTex;
@@ -283,17 +309,20 @@
 
   // ---------- room shell ----------
   var woodMap = parquetTexture();
-  woodMap.repeat.set(ROOM_W / 0.8, ROOM_D / 0.8);
-  var floorMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.56, metalness: 0.03 });
+  woodMap.repeat.set(ROOM_W / 1.7, ROOM_D / 1.7);
+  var floorMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.62, metalness: 0.02 });
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  var BASE_MAT = new THREE.MeshStandardMaterial({ color: col(0x2e2e30), roughness: 0.5, metalness: 0.06 });
-  box(ROOM_W, 0.13, 0.07, BASE_MAT, 0, 0.065, -HD + 0.035);
-  box(ROOM_W, 0.13, 0.07, BASE_MAT, 0, 0.065, HD - 0.035);
-  box(0.07, 0.13, ROOM_D, BASE_MAT, -HW + 0.035, 0.065, 0);
-  box(0.07, 0.13, ROOM_D, BASE_MAT, HW - 0.035, 0.065, 0);
+  var BASE_MAT = new THREE.MeshStandardMaterial({ color: col(0xe9e4da), roughness: 0.42, metalness: 0.02 });
+  var BASE_DARK = new THREE.MeshStandardMaterial({ color: col(0x3a3a3c), roughness: 0.55 });
+  box(ROOM_W - 0.1, 0.15, 0.05, BASE_MAT, 0, 0.075, -HD + 0.145);
+  box(ROOM_W - 0.1, 0.15, 0.05, BASE_MAT, 0, 0.075, HD - 0.145);
+  box(0.05, 0.15, ROOM_D - 0.1, BASE_MAT, -HW + 0.145, 0.075, 0);
+  box(0.05, 0.15, ROOM_D - 0.1, BASE_MAT, HW - 0.145, 0.075, 0);
+  box(ROOM_W - 0.1, 0.02, 0.06, BASE_DARK, 0, 0.012, -HD + 0.145);
+  box(ROOM_W - 0.1, 0.02, 0.06, BASE_DARK, 0, 0.012, HD - 0.145);
 
   function wallSegment(w, h, x, y, z, material, ry) {
     var m = box(w, h, 0.24, material, x, y, z, ry);
@@ -327,8 +356,13 @@
   // ceiling
   var ceil = box(ROOM_W, 0.24, ROOM_D, MAT.ceiling, 0, ROOM_H + 0.12, 0);
   var ledMat = new THREE.MeshStandardMaterial({ color: col(0xffffff), emissive: col(0xfff2df), emissiveIntensity: 1.5, roughness: 0.6 });
-  for (var lxi = -6; lxi <= 6; lxi += 6) box(2.6, 0.06, 0.52, ledMat, lxi, ROOM_H - 0.05, -2.2);
-  for (var lxi2 = -6; lxi2 <= 6; lxi2 += 6) box(2.6, 0.06, 0.52, ledMat, lxi2, ROOM_H - 0.05, 4.2);
+  var recess = new THREE.MeshStandardMaterial({ color: col(0x8e8a83), roughness: 0.9 });
+  for (var lxi = -6.6; lxi <= 6.6; lxi += 6.6) {
+    box(3.4, 0.05, 0.95, recess, lxi, ROOM_H - 0.03, -2.2);
+    box(3.1, 0.04, 0.68, ledMat, lxi, ROOM_H - 0.055, -2.2);
+    box(3.4, 0.05, 0.95, recess, lxi, ROOM_H - 0.03, 4.2);
+    box(3.1, 0.04, 0.68, ledMat, lxi, ROOM_H - 0.055, 4.2);
+  }
   ceil.castShadow = false;
 
   // ---------- windows ----------
@@ -1391,6 +1425,23 @@
   makeRoundTable(-8.8, 0.1, 0.62);
   makeChair(-8.8, -1.0, 0, MAT.fabricB);
   makeSofa(-7.0, 0.1, -Math.PI / 2, 1.9, MAT.fabricB);
+  (function waterCooler() {
+    var g = new THREE.Group();
+    inGroup(g, 0.38, 0.95, 0.38, MAT.white, 0, 0.475, 0);
+    var bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.44, 14), MAT.teal);
+    bottle.position.set(0, 1.18, 0); g.add(bottle);
+    inGroup(g, 0.3, 0.06, 0.06, MAT.darkMetal, 0, 0.62, 0.21);
+    g.position.set(-6.1, 0, 2.4); scene.add(g);
+  })();
+  (function shelf() {
+    var g = new THREE.Group();
+    inGroup(g, 1.7, 0.06, 0.42, MAT.deskTop, 0, 0.92, 0);
+    inGroup(g, 1.7, 0.06, 0.42, MAT.deskTop, 0, 1.52, 0);
+    inGroup(g, 0.06, 1.58, 0.42, MAT.darkMetal, -0.82, 0.79, 0);
+    inGroup(g, 0.06, 1.58, 0.42, MAT.darkMetal, 0.82, 0.79, 0);
+    for (var bi = 0; bi < 6; bi++) inGroup(g, 0.09 + Math.random() * 0.05, 0.24, 0.24, MAT.teal, -0.6 + bi * 0.24, 1.07, 0);
+    g.position.set(-6.1, 0, 3.3); scene.add(g);
+  })();
 
   // ---------- meeting area ----------
   makeMeetingTable(-4.2, 0.9, 0);
