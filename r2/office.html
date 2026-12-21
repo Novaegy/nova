@@ -2239,7 +2239,18 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     if (!window.__t.first) { window.__t.first = performance.now(); }
     window.__t.frames++;
     var dt = Math.min(0.05, clock.getDelta());
-    for (var i = 0; i < mixers.length; i++) mixers[i].update(dt);
+    window.__t.acc = (window.__t.acc || 0) + dt;
+    window.__t.f = (window.__t.f || 0) + 1;
+    if (window.__t.f % 2 === 0) {
+      var step = window.__t.acc * 2; window.__t.acc = 0;
+      var camPos = camera.position;
+      for (var i = 0; i < mixers.length; i++) {
+        var root = castRoots[i];
+        if (!root) continue;
+        var dx = root.position.x - camPos.x, dz = root.position.z - camPos.z;
+        if (dx * dx + dz * dz < 400) mixers[i].update(step);
+      }
+    }
   })();
   setTimeout(report, 3000);
   setTimeout(report, 8000);
