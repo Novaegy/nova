@@ -4099,7 +4099,8 @@ html[data-motion="off"] *::after{
     return (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
   }
   var MODEL = "openai/gpt-oss-120b";
-  var API   = "https://api.groq.com/openai/v1/chat/completions";
+  /* الرد بقى بييجي من سيرفرنا (Cloudflare Worker) والمفتاح محفوظ هناك، مش في الصفحة */
+  var API   = "https://nova-proxy.malek-nova.workers.dev/chat";
   var SEARCH_API = "https://google.serper.dev/search";
 
   /* قواعد نوفا — ملف واحد مضغوط من عشر ملفات: أمان، حلقات، دقة، ذاكرة، أخطاء، حدود، نبرة، سرعة، تصعيد، بحث */
@@ -4573,8 +4574,7 @@ html[data-motion="off"] *::after{
 
   function askBrain(messages, maxTokens, temp) {
     return postJSON(API, {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + KEY()
+      "Content-Type": "application/json"
     }, {
       model: MODEL,
       messages: messages,
@@ -4754,24 +4754,13 @@ html[data-motion="off"] *::after{
   window.onNovaSend = function (text) {
     var t = String(text || "").trim();
     if (!t) { return; }
-
-    function go() {
-      if (KEY()) { reply(t); return; }
-      addNova(errLine());
-    }
-
-    if (KEY()) { go(); return; }
-
-    /* مفيش مفتاح: نجيب keys.js من الشبكة مرة قبل ما نقول إن فيه مشكلة */
-    var load = (typeof window.__novaFreshKey === "function")
-      ? window.__novaFreshKey()
-      : Promise.resolve("");
-    load.then(go, go);
+    /* المفتاح بقى محفوظ على السيرفر، فالصفحة مش محتاجة مفتاح عشان ترد */
+    reply(t);
   };
 
   window.NovaBrain = {
     model: MODEL,
-    ready: function () { return !!KEY(); },
+    ready: function () { return true; },
     history: function () { return history.slice(); },
     refreshKey: function () {
       return (typeof window.__novaFreshKey === "function") ? window.__novaFreshKey() : Promise.resolve(KEY());
