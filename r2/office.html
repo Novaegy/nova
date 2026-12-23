@@ -2172,29 +2172,56 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
 <script>
 (function () {
   var BASE = 'cast/';
-  var CAST_MAX = 16;
-  var SEATS = [
-    ["Remy",-1.0,4.85,0,1.05],
-    ["Brian",3.4,4.85,0,1.05],
-    ["Sophie",1.2,0.65,0,1.05],
-    ["Michelle",5.6,0.65,0,1.05],
-    ["James",-5.4,-3.95,0,1.05],
-    ["Louise",-1.0,-3.95,0,1.05],
-    ["Olivia",3.4,-3.95,0,1.05],
-    ["Lewis",7.8,-3.95,0,1.05],
-    ["Chad",-7.6,-8.35,0,1.05],
-    ["Pete",-3.2,-8.35,0,1.05],
-    ["Drake",1.2,-8.35,0,1.05],
-    ["Elizabeth",5.6,-8.35,0,1.05],
-    ["Josh",7.8,4.85,0,1.05],
-    ["Kate",-1.4,0.65,0,1.05],
-    ["Megan",-9.6,1.6,0,1.0],
-    ["Martha",-10.4,0.1,1.5708,1.0]
+  // ---- cast: 10 business-dressed low-poly models (walk + sit), real heights in metres
+  var CAST = [
+    ['crowd_spectator_man_navy_suit_tie',   1.761, 'sit',  -1.0,  4.85],
+    ['crowd_spectator_man_gray_jacket',     1.862, 'sit',   3.4,  4.85],
+    ['crowd_worker_man_light_blue_shirt',   1.697, 'sit',   1.2,  0.65],
+    ['team_director_marta',                 1.706, 'sit',   5.6,  0.65],
+    ['rally_driver_man_01',                 1.821, 'sit',  -5.4, -3.95],
+    ['crowd_spectator_woman_purple_jacket', 1.678, 'sit',  -1.0, -3.95],
+    ['crowd_spectator_man_white_polo',      1.888, 'walk',  0,    0],
+    ['team_boss_rosa',                      1.606, 'walk',  0,    0],
+    ['rally_driver_woman_01',               1.679, 'walk',  0,    0],
+    ['rally_driver_woman_02',               1.725, 'walk',  0,    0]
   ];
+  var PALETTE = {
+    'crowd_spectator_man_navy_suit_tie':   ['#232e4a','#2a3040','#161619'],
+    'crowd_spectator_man_gray_jacket':     ['#3d434c','#2b2e35','#141416'],
+    'crowd_spectator_man_white_polo':      ['#f2f1ed','#2f3542','#6b4a2f'],
+    'crowd_worker_man_light_blue_shirt':   ['#cfdff0','#3a3f49','#141416'],
+    'rally_driver_man_01':                 ['#e9e5dc','#4b5059','#2b2320'],
+    'team_director_marta':                 ['#3d424c','#2b3038','#1a1a1c'],
+    'team_boss_rosa':                      ['#5d3441','#2a2a30','#1a1a1c'],
+    'crowd_spectator_woman_purple_jacket': ['#443a5e','#2b2b33','#17171a'],
+    'rally_driver_woman_01':               ['#ebe7e0','#363a4b','#4a3428'],
+    'rally_driver_woman_02':               ['#31504a','#26262e','#17171a']
+  };
+  // walking loop through the centre aisle (metres)
+  var PATH = [[-0.5, 2.7], [6.8, 2.7], [6.8, 4.3], [-0.5, 4.3]];
+  var segs = [], totalLen = 0;
+  for (var pi = 0; pi < PATH.length; pi++) {
+    var pa = PATH[pi], pb = PATH[(pi + 1) % PATH.length];
+    var plen = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+    segs.push({ a: pa, b: pb, len: plen, start: totalLen }); totalLen += plen;
+  }
+  function pointAt(s) {
+    s = ((s % totalLen) + totalLen) % totalLen;
+    for (var i = 0; i < segs.length; i++) {
+      var sg = segs[i];
+      if (s <= sg.start + sg.len) {
+        var t = (s - sg.start) / sg.len;
+        return { x: sg.a[0] + (sg.b[0] - sg.a[0]) * t, z: sg.a[1] + (sg.b[1] - sg.a[1]) * t,
+                 dx: (sg.b[0] - sg.a[0]) / sg.len, dz: (sg.b[1] - sg.a[1]) / sg.len };
+      }
+    }
+    return { x: PATH[0][0], z: PATH[0][1], dx: 1, dz: 0 };
+  }
+  var WALK_SPEED = 1.15, WALK_CLIP_SPEED = 1.37; // metres per animation cycle
   var scn = window.__scene || window.scene;
   window.__t = { nav: (performance.timing ? performance.timing.navigationStart : 0), boot: performance.now(), first: 0, firstChar: 0, all: 0, frames: 0 };
   var loader = new THREE.GLTFLoader();
-  var mixers = [], clock = new THREE.Clock(), spawned = 0, target = Math.min(CAST_MAX, SEATS.length);
+  var mixers = [], walkers = [], clock = new THREE.Clock(), spawned = 0, target = CAST.length;
   var note = document.getElementById('stafflog');
   function say(m, bad) { if (note) { note.textContent = m; note.style.color = bad ? '#c22' : '#2a7a4a'; } }
   window.addEventListener('error', function (e) { say('js: ' + (e.message || e), 1); });
@@ -2204,6 +2231,8 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     var m = new THREE.MeshLambertMaterial({ color: (old && old.color) ? old.color.clone() : new THREE.Color(0xffffff) });
     if (old && old.map) { m.map = old.map; if (THREE.sRGBEncoding !== undefined) m.map.encoding = THREE.sRGBEncoding; }
     if (old && old.side !== undefined) m.side = old.side;
+    if (old && old.vertexColors) m.vertexColors = true;
+    m.skinning = true;
     if (old && old.transparent) { m.transparent = true; m.alphaTest = 0.4; }
     return m;
   }
@@ -2216,29 +2245,163 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
       n.castShadow = false; n.receiveShadow = false;
     });
   }
+  // business clothes: split the single skinned mesh by triangle into a vertex-coloured
+  // body group (shoes / trousers / shirt-jacket) plus the original-texture head+hands group
+  function dressBusiness(root, pal) {
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      if (o.userData.dressed) return;
+      var g0 = o.geometry;
+      var g = g0.index ? g0.toNonIndexed() : g0.clone();
+      var pos = g.attributes.position, n = pos.count;
+      var si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      var bones = o.skeleton ? o.skeleton.bones : [];
+      var ymin = 1e9, ymax = -1e9, i;
+      for (i = 0; i < n; i++) { var y = pos.getY(i); if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+      var H = ymax - ymin, base = ymin;
+      var ysort = []; for (i = 0; i < n; i++) ysort.push(pos.getY(i));
+      ysort.sort(function (a, b) { return a - b; });
+      function snap(tg, span) {
+        var best = null;
+        for (var k = 1; k < ysort.length; k++) {
+          var a = ysort[k - 1], b = ysort[k];
+          if (b - a < 0.010) continue;
+          var mid = (a + b) / 2;
+          if (Math.abs(mid - tg) > span) continue;
+          var sc = (b - a) - Math.abs(mid - tg) * 0.4;
+          if (!best || sc > best.sc) best = { sc: sc, mid: mid };
+        }
+        return best ? best.mid : tg;
+      }
+      var yShoe = snap(base + 0.055 * H, 0.05 * H),
+          yPants = snap(base + 0.53 * H, 0.12 * H),
+          yTop = snap(base + 0.845 * H, 0.07 * H);
+      var headV = new Uint8Array(n);
+      if (si && sw) {
+        var wa = sw.array, ia = si.array, ws = sw.itemSize;
+        for (i = 0; i < n; i++) {
+          var bw = -1, bi = 0;
+          for (var k2 = 0; k2 < 4; k2++) { var w = wa[i * ws + k2]; if (w > bw) { bw = w; bi = ia[i * ws + k2]; } }
+          var nm = bones[bi] ? bones[bi].name : '';
+          if (nm.indexOf('Mao') === 0 || nm === 'Cabeca') headV[i] = 1;
+        }
+      }
+      var cShoe = new THREE.Color(pal[2]).convertSRGBToLinear(),
+          cPants = new THREE.Color(pal[1]).convertSRGBToLinear(),
+          cTop = new THREE.Color(pal[0]).convertSRGBToLinear();
+      var cols = new Float32Array(n * 3), body = [], head = [];
+      for (var t = 0; t < n / 3; t++) {
+        var a3 = t * 3, b3 = t * 3 + 1, c3 = t * 3 + 2;
+        var cy = (pos.getY(a3) + pos.getY(b3) + pos.getY(c3)) / 3;
+        var col = null, grp = head;
+        var hv = headV[a3] + headV[b3] + headV[c3];
+        if (hv >= 1) { grp = head; }
+        else if (cy < yShoe) { col = cShoe; grp = body; }
+        else if (cy < yPants) { col = cPants; grp = body; }
+        else if (cy < yTop) { col = cTop; grp = body; }
+        var vs = [a3, b3, c3];
+        for (var vi = 0; vi < 3; vi++) {
+          var vv = vs[vi];
+          cols[vv * 3] = col ? col.r : 1; cols[vv * 3 + 1] = col ? col.g : 1; cols[vv * 3 + 2] = col ? col.b : 1;
+        }
+        grp.push(a3, b3, c3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      var order = new Uint32Array(body.length + head.length);
+      order.set(body, 0); order.set(head, body.length);
+      g.setIndex(new THREE.BufferAttribute(order, 1));
+      g.clearGroups();
+      g.addGroup(0, body.length, 0);
+      g.addGroup(body.length, head.length, 1);
+      o.geometry = g;
+      var headMat = Array.isArray(o.material) ? o.material[0] : o.material;
+      o.material = [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }), headMat];
+      o.userData.dressed = true;
+    });
+  }
+
+  // ---- minimal clip player: writes bone transforms directly (this page's three build
+  //      fails to bind glTF animation tracks to the bones, so we apply them ourselves)
+  var _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+  function makePlayer(root, clip) {
+    var bones = {};
+    root.traverse(function (n) { if (n.isBone) bones[n.name] = n; });
+    var parts = [];
+    for (var i = 0; i < clip.tracks.length; i++) {
+      var tr = clip.tracks[i];
+      var dot = tr.name.lastIndexOf('.');
+      if (dot < 0) continue;
+      var nm = tr.name.slice(0, dot), prop = tr.name.slice(dot + 1);
+      var bone = bones[nm];
+      if (!bone) continue;
+      if (prop !== 'quaternion' && prop !== 'position') continue;
+      parts.push({ b: bone, t: tr, p: prop, n: tr.times.length, st: prop === 'quaternion' ? 4 : 3 });
+    }
+    var dur = clip.duration || 1;
+    makePlayer.lastParts = parts.length;
+    makePlayer.lastNames = Object.keys(bones).length;
+    return function (time) {
+      var tt = ((time % dur) + dur) % dur;
+      for (var i = 0; i < parts.length; i++) {
+        var P = parts[i], times = P.t.times, v = P.t.values, k = 0;
+        while (k < P.n - 1 && times[k + 1] < tt) k++;
+        var k2 = Math.min(k + 1, P.n - 1);
+        var t0 = times[k], t1 = times[k2];
+        var u = t1 > t0 ? (tt - t0) / (t1 - t0) : 0;
+        if (P.p === 'quaternion') {
+          _qa.fromArray(v, k * 4); _qb.fromArray(v, k2 * 4);
+          P.b.quaternion.copy(_qa).slerp(_qb, u);
+        } else {
+          var a0 = k * 3, a1 = k2 * 3;
+          P.b.position.set(
+            v[a0] + (v[a1] - v[a0]) * u,
+            v[a0 + 1] + (v[a1 + 1] - v[a0 + 1]) * u,
+            v[a0 + 2] + (v[a1 + 2] - v[a0 + 2]) * u);
+        }
+      }
+    };
+  }
+  var players = []; window.__players = players;
   var castRoots = []; window.__castRoots = castRoots;
   function drawn() { var c = 0; for (var i = 0; i < castRoots.length; i++) { if (castRoots[i].parent) c++; } return c; }
   function report() { say('cast ' + drawn() + '/' + target + ' drawn'); }
+  function pickClip(acts, names) {
+    for (var i = 0; i < names.length; i++) if (acts[names[i]]) return acts[names[i]];
+    return null;
+  }
   function spawn(i) {
-    var s = SEATS[i];
+    var s = CAST[i];
     if (!s) return;
     loader.load(BASE + s[0] + '.glb', function (g) {
       var o = g.scene;
       fixMats(o);
+      dressBusiness(o, PALETTE[s[0]] || ['#3d434c', '#2b2e35', '#141416']);
       var box = new THREE.Box3().setFromObject(o);
       var h = box.max.y - box.min.y;
       if (!(h > 0.1)) { say('bad ' + s[0], 1); return; }
-      var sc = s[4] / h;
+      var sc = s[1] / h;                       // real height in metres
       o.scale.setScalar(sc);
-      o.position.set(s[1], -box.min.y * sc + 0.02, s[2]);
-      o.rotation.y = s[3];
+      o.position.set(s[3], -box.min.y * sc + 0.02, s[4]);
+      o.rotation.y = 0;
       scn.add(o); castRoots.push(o);
       if (!window.__t.firstChar) { window.__t.firstChar = performance.now(); }
       if (castRoots.length === target) { window.__t.all = performance.now(); }
-      if (g.animations && g.animations.length) {
-        var mx = new THREE.AnimationMixer(o);
-        mx.clipAction(g.animations[0]).play();
-        mixers.push(mx);
+      var anims = g.animations || [];
+      var role = s[2], want = (role === 'sit') ? ['sentar', 'sit'] : ['andar', 'walk'];
+      var clip = null;
+      for (var wi = 0; wi < want.length && !clip; wi++) {
+        for (var ai = 0; ai < anims.length; ai++) if (anims[ai].name === want[wi]) clip = anims[ai];
+      }
+      if (!clip && anims.length) clip = anims[0];
+      if (clip) {
+        var play = makePlayer(o, clip);
+        var idx0 = players.length;
+        players.push({ apply: play, t: idx0 * 0.37, rate: 1 });
+        if (role !== 'sit') {
+          var widx = walkers.length;
+          walkers.push({ root: o, s: (widx / 4) * totalLen, speed: WALK_SPEED * (0.92 + widx * 0.05), p: players[players.length - 1] });
+          players[players.length - 1].rate = WALK_SPEED / WALK_CLIP_SPEED;
+        }
       }
       spawned++;
       setTimeout(report, 400);
@@ -2254,6 +2417,7 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
   btn.addEventListener('click', function () { say('r2 respawning'); spawnAll(); });
   (function tick() {
     requestAnimationFrame(tick);
+    try {
     if (!window.__t.first) { window.__t.first = performance.now(); }
     window.__t.frames++;
     var dt = Math.min(0.05, clock.getDelta());
@@ -2261,14 +2425,24 @@ window.addEventListener('error', function (e) { window.__stafflog('js: ' + (e.me
     window.__t.f = (window.__t.f || 0) + 1;
     if (window.__t.f % 2 === 0) {
       var step = window.__t.acc * 2; window.__t.acc = 0;
-      var camPos = (window.__cam && window.__cam.camera) ? window.__cam.camera.position : { x: 0, z: 0 };
-      for (var i = 0; i < mixers.length; i++) {
-        var root = castRoots[i];
-        if (!root) continue;
-        var dx = root.position.x - camPos.x, dz = root.position.z - camPos.z;
-        if (dx * dx + dz * dz < 400) mixers[i].update(step);
+      for (var w = 0; w < walkers.length; w++) {
+        var W = walkers[w];
+        W.s += W.speed * step;
+        var pt = pointAt(W.s);
+        W.root.position.x = pt.x; W.root.position.z = pt.z;
+        var tg = Math.atan2(pt.dx, pt.dz);
+        var d = tg - W.root.rotation.y;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        W.root.rotation.y += d * Math.min(1, step * 6);
+      }
+      for (var pi2 = 0; pi2 < players.length; pi2++) {
+        var P2 = players[pi2];
+        P2.t += step * P2.rate;
+        P2.apply(P2.t);
       }
     }
+    } catch (e) { window.__tickErr = String(e && e.message || e); }
   })();
   setTimeout(report, 3000);
   setTimeout(report, 8000);
