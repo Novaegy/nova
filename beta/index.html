@@ -1834,7 +1834,6 @@ html[data-motion="off"] *::after{
   function setAccountPhoto(src) {
     if (!src) { return false; }
     try {
-      if (!localStorage.getItem("nova.session.v1")) { return false; }
       var acc = JSON.parse(localStorage.getItem("nova.account.v1") || "null");
       if (!acc) { return false; }
       acc.photo = src;
