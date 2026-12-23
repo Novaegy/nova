@@ -958,6 +958,144 @@ html[data-motion="off"] *::after{
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
+(function () {
+  "use strict";
+  var LIST = "nova.local.accounts.v1";
+  var ACTIVE = "nova.local.active.v1";
+  var DATA = "nova.local.data.v1.";
+  var p = Storage.prototype;
+  var rawGet = p.getItem;
+  var rawSet = p.setItem;
+  var rawRemove = p.removeItem;
+  var rawKey = p.key;
+  var local = window.localStorage;
+  var session = window.sessionStorage;
+  var profiles = null;
+  var active = "default";
+
+  function parse(s, fallback) { try { return JSON.parse(s) || fallback; } catch (e) { return fallback; } }
+  function isMeta(k) { return k === LIST || k === ACTIVE || String(k).indexOf(DATA) === 0; }
+  function localStoreKey(k, id) { return DATA + id + "." + k; }
+  function sessionStoreKey(k, id) { return DATA + id + ".session." + k; }
+  function snapshotLegacy(id) {
+    var keys = [];
+    for (var i = 0; i < local.length; i++) {
+      var k = rawKey.call(local, i);
+      if (k && k.indexOf("nova.") === 0 && !isMeta(k)) { keys.push(k); }
+    }
+    keys.forEach(function (k) {
+      var v = rawGet.call(local, k);
+      rawSet.call(local, localStoreKey(k, id), v);
+      rawRemove.call(local, k);
+    });
+    var skeys = [];
+    for (var j = 0; j < session.length; j++) {
+      var sk = rawKey.call(session, j);
+      if (sk && sk.indexOf("nova.") === 0) { skeys.push(sk); }
+    }
+    skeys.forEach(function (sk) {
+      rawSet.call(session, sessionStoreKey(sk, id), rawGet.call(session, sk));
+      rawRemove.call(session, sk);
+    });
+  }
+
+  profiles = parse(rawGet.call(local, LIST), null);
+  if (!Array.isArray(profiles) || !profiles.length) {
+    var prior = parse(rawGet.call(local, "nova.account.v1"), null);
+    var id = "default";
+    profiles = [{
+      id: id,
+      name: prior && prior.name ? String(prior.name) : "",
+      email: prior && prior.email ? String(prior.email) : "",
+      local: !prior || !!prior.localProfile
+    }];
+    snapshotLegacy(id);
+    rawSet.call(local, LIST, JSON.stringify(profiles));
+    rawSet.call(local, ACTIVE, id);
+    if (!prior) {
+      rawSet.call(local, localStoreKey("nova.account.v1", id), JSON.stringify({
+        name: "", email: "", photo: "", age: null, localProfile: true,
+        privacy: true, train: "", notif: true, photos: true, storage: true,
+        since: Date.now()
+      }));
+      rawSet.call(local, localStoreKey("nova.session.v1", id), JSON.stringify({ email: "", local: true, at: Date.now() }));
+    }
+  }
+
+  active = rawGet.call(local, ACTIVE) || profiles[0].id;
+  if (!profiles.some(function (x) { return x.id === active; })) {
+    active = profiles[0].id;
+    rawSet.call(local, ACTIVE, active);
+  }
+
+  function mapped(store, key) {
+    var k = String(key);
+    if (store === local && k.indexOf("nova.") === 0 && !isMeta(k)) { return localStoreKey(k, active); }
+    if (store === session && k.indexOf("nova.") === 0) { return sessionStoreKey(k, active); }
+    return key;
+  }
+  p.getItem = function (key) { return rawGet.call(this, mapped(this, key)); };
+  p.setItem = function (key, value) { return rawSet.call(this, mapped(this, key), value); };
+  p.removeItem = function (key) { return rawRemove.call(this, mapped(this, key)); };
+
+  function readProfiles() { return parse(rawGet.call(local, LIST), []); }
+  function saveProfiles(a) { profiles = a; rawSet.call(local, LIST, JSON.stringify(a)); }
+  window.NovaProfiles = {
+    list: readProfiles,
+    activeId: function () { return active; },
+    current: function () { return readProfiles().find(function (x) { return x.id === active; }) || null; },
+    size: function () {
+      var total = 0, prefix = DATA + active + ".";
+      for (var i = 0; i < local.length; i++) {
+        var k = rawKey.call(local, i);
+        if (k && k.indexOf(prefix) === 0) { total += k.slice(prefix.length).length + String(rawGet.call(local, k) || "").length; }
+      }
+      return total;
+    },
+    updateCurrent: function (name, email) {
+      var a = readProfiles();
+      var x = a.find(function (q) { return q.id === active; });
+      if (x) { if (name != null) x.name = String(name); if (email != null) x.email = String(email); saveProfiles(a); }
+    },
+    add: function (name, email) {
+      var a = readProfiles();
+      var id = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      var item = { id: id, name: String(name), email: String(email), local: true };
+      a.push(item); saveProfiles(a);
+      rawSet.call(local, localStoreKey("nova.account.v1", id), JSON.stringify({
+        name: item.name, email: item.email, photo: "", age: null, localProfile: true,
+        privacy: true, train: "", notif: true, photos: true, storage: true,
+        since: Date.now()
+      }));
+      rawSet.call(local, localStoreKey("nova.session.v1", id), JSON.stringify({ email: item.email, local: true, at: Date.now() }));
+      this.switchTo(id);
+    },
+    switchTo: function (id) {
+      if (!readProfiles().some(function (x) { return x.id === id; })) { return false; }
+      active = id;
+      rawSet.call(local, ACTIVE, id);
+      try { window.location.reload(); } catch (e) {}
+      return true;
+    },
+    login: function (id) {
+      var x = readProfiles().find(function (q) { return q.id === id && q.local; });
+      if (!x) { return false; }
+      rawSet.call(local, localStoreKey("nova.session.v1", id), JSON.stringify({ email: x.email, local: true, at: Date.now() }));
+      return this.switchTo(id);
+    },
+    clearAll: function () {
+      var lk = [];
+      for (var i = 0; i < local.length; i++) { var k = rawKey.call(local, i); if (k && k.indexOf("nova.") === 0) lk.push(k); }
+      lk.forEach(function (k) { rawRemove.call(local, k); });
+      var sk = [];
+      for (var j = 0; j < session.length; j++) { var q = rawKey.call(session, j); if (q && q.indexOf("nova.") === 0) sk.push(q); }
+      sk.forEach(function (k) { rawRemove.call(session, k); });
+    }
+  };
+})();
+
+</script>
+<script>
 /* a11y-boot.js — puts the saved accessibility state on <html> before first paint */
 (function () {
   try {
@@ -1872,6 +2010,7 @@ html[data-motion="off"] *::after{
     var pr = getProject(id);
     if (!pr) { return; }
     openId = id;
+    projectPanel.setAttribute("data-project-id", id);
     pdTitle.textContent = pr.name;
     var t = TYPES[pr.type] || TYPES.work;
     var tasks = pr.tasks || [];
@@ -1902,9 +2041,6 @@ html[data-motion="off"] *::after{
                 ? '<div class="pd-row" id="pdChatRow"><span class="pd-t">Project chat · ' + msgs.length + '</span><span class="pj-when">' + ago(pr.ts) + "</span></div>"
                 : '<div class="pd-empty">No chats yet</div>') +
             "</div></div>";
-
-    html += '<div class="pd-sec" style="padding-bottom:20px"><div class="pd-lbl"><span>Files</span></div>' +
-            '<div class="pd-card"><div class="pd-empty">No files yet</div></div></div>';
 
     pdBody.innerHTML = html;
     if (pr.instructions) {
@@ -2730,8 +2866,6 @@ html[data-motion="off"] *::after{
     ["Done", "تم"],
     ["No instructions yet", "مفيش تعليمات لسه"],
     ["No tasks yet", "مفيش تاسكات لسه"],
-    ["Files", "ملفات"],
-    ["No files yet", "مفيش ملفات لسه"],
     ["ask nova", "ابعت لـ Nova"],
     ["now", "الآن"],
     ["Voice", "الصوت"],
@@ -2822,15 +2956,8 @@ html[data-motion="off"] *::after{
   var note   = document.getElementById("stNote");
 
   function lsSize() {
-    var total = 0;
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        var v = localStorage.getItem(k) || "";
-        total += k.length + v.length;
-      }
-    } catch (e) {}
-    return total;
+    try { if (window.NovaProfiles && window.NovaProfiles.size) { return window.NovaProfiles.size(); } } catch (e) {}
+    return 0;
   }
   function paintSize() {
     if (!sizeV) { return; }
@@ -2942,18 +3069,9 @@ html[data-motion="off"] *::after{
   }
   if (wipeGo && wipe) {
     wipeGo.addEventListener("click", function () {
-      try {
-        var keys = [];
-        for (var i = 0; i < localStorage.length; i++) { keys.push(localStorage.key(i)); }
-        for (var j = 0; j < keys.length; j++) {
-          if (keys[j].indexOf("nova.") === 0 && keys[j] !== "nova.lang") { localStorage.removeItem(keys[j]); }
-        }
-      } catch (e) {}
+      try { if (window.NovaProfiles && window.NovaProfiles.clearAll) { window.NovaProfiles.clearAll(); } } catch (e) {}
       wipe.hidden = true;
-      paintSize();
-      try { if (window.NovaImages && window.NovaImages.render) { window.NovaImages.render(); } } catch (e) {}
-      try { window.NovaProjects && window.NovaProjects.open && window.NovaProjects.close && window.NovaProjects.close(); } catch (e) {}
-      setTimeout(function () { try { location.reload(); } catch (e) {} }, 400);
+      setTimeout(function () { try { location.reload(); } catch (e) {} }, 100);
     });
   }
   if (sendB) {
@@ -3407,7 +3525,9 @@ html[data-motion="off"] *::after{
       '<button class="acc-g" id="accGoogle">' + GICON + '<span>' + T("المتابعة بحساب Google", "Continue with Google") + '</span></button>' +
       '<p class="acc-err" id="accGErr"></p>';
 
-    if (!has || hasPass) {
+    if (acc && acc.localProfile && !hasPass) {
+      h += '<p class="acc-note">' + T("الحساب ده محلي على الجهاز. اختار حسابك المحلي عشان تدخل تاني.", "This local profile is on this device. Choose it below to sign in again.") + '</p>';
+    } else if (!has || hasPass) {
       h += '<div class="acc-or"><i></i><span>' + T("أو", "or") + '</span><i></i></div>' +
         '<div class="acc-card">' +
           '<label class="acc-f"><span>' + T("الإيميل", "Email") + '</span>' +
@@ -3886,150 +4006,30 @@ html[data-motion="off"] *::after{
 </script>
 <script>
 /* ============================================================
-   chats.js — المحادثات بتتحفظ على الجهاز
+   chats.js — local chat storage with ephemeral temporary mode
    ============================================================ */
 (function () {
   "use strict";
-
-  var K  = "nova.chats";
-  var KC = "nova.chat.current";
-  var host = document.getElementById("messages");
-
-  function read() {
-    try {
-      var a = JSON.parse(localStorage.getItem(K) || "[]");
-      return Array.isArray(a) ? a : [];
-    } catch (e) { return []; }
-  }
-  function write(a) { try { localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} }
-  function getCur() { try { return localStorage.getItem(KC) || ""; } catch (e) { return ""; } }
-  function setCur(id) { try { localStorage.setItem(KC, id); } catch (e) {} }
-  function uid() { return "c" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
-
-  function find(id) {
-    var a = read();
-    for (var i = 0; i < a.length; i++) { if (a[i].id === id) { return a[i]; } }
-    return null;
-  }
-
-  function create() {
-    var c = { id: uid(), title: "", ts: Date.now(), msgs: [] };
-    var a = read();
-    a.unshift(c);
-    write(a);
-    setCur(c.id);
-    return c;
-  }
-
-  function current() {
-    var id = getCur();
-    var c = id ? find(id) : null;
-    return c || create();
-  }
-
-  function save(c) {
-    var a = read(), found = false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].id === c.id) { a[i] = c; found = true; break; }
-    }
-    if (!found) { a.unshift(c); }
-    write(a);
-  }
-
-  function push(who, text, img) {
-    if (!text && !img) { return; }
-    var c = current();
-    c.msgs.push({ who: who, text: String(text || ""), img: img || "", ts: Date.now() });
-    c.ts = Date.now();
-    if (!c.title && who === "me") {
-      var t = String(text).replace(/\s+/g, " ").trim();
-      c.title = t.length > 42 ? t.slice(0, 42) + "…" : t;
-    }
-    save(c);
-    paintList();
-  }
-
-  function context(limit) {
-    var c = current();
-    var msgs = c.msgs.slice(-(limit || 12));
-    var out = [];
-    for (var i = 0; i < msgs.length; i++) {
-      out.push({ role: msgs[i].who === "me" ? "user" : "assistant", content: msgs[i].text });
-    }
-    return out;
-  }
-
-  function paintList() {
-    var ul = document.getElementById("chatList");
-    if (!ul) { return; }
-    var a = read().slice().sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
-    var id = getCur();
-    ul.innerHTML = "";
-    for (var i = 0; i < a.length; i++) {
-      if (!a[i].msgs || !a[i].msgs.length) { continue; }
-      var li = document.createElement("li");
-      var b = document.createElement("button");
-      if (a[i].id === id) { b.className = "active"; }
-      b.textContent = a[i].title || "محادثة";
-      (function (cid) {
-        b.addEventListener("click", function () {
-          setCur(cid);
-          location.reload();
-        });
-      })(a[i].id);
-      li.appendChild(b);
-      ul.appendChild(li);
-    }
-  }
-
-  function restore() {
-    var c = current();
-    if (!host || !c.msgs.length) { return; }
-    var greet = document.getElementById("greet");
-    if (greet && greet.parentNode) { greet.parentNode.removeChild(greet); }
-    var bg = document.querySelector(".bg");
-    if (bg) { bg.classList.add("dim"); }
-    var stage = document.getElementById("stage");
-    if (stage) { stage.classList.add("chatting"); }
-    var add = (window.NovaAnim && window.NovaAnim.appendBubble) ? window.NovaAnim.appendBubble : null;
-    if (!add) { return; }
-    for (var i = 0; i < c.msgs.length; i++) {
-      add(host, c.msgs[i].who, c.msgs[i].text, c.msgs[i].img);
-    }
-    host.scrollTop = host.scrollHeight;
-  }
-
-  function hook() {
-    var A = window.NovaAnim;
-    if (!A || !A.appendBubble || A.__chats) { return; }
-    var orig = A.appendBubble;
-    A.appendBubble = function (h, who, text, img) {
-      var row = orig.apply(this, arguments);
-      try { push(who, text, img); } catch (e) {}
-      return row;
-    };
-    A.__chats = true;
-  }
-
-  restore();
-  hook();
-  paintList();
-
-  var newBtn = document.querySelector(".drawer-new");
-  if (newBtn) {
-    newBtn.addEventListener("click", function () {
-      create();
-      location.reload();
-    });
-  }
-
-  window.NovaChats = {
-    current: current,
-    list: read,
-    create: create,
-    context: context,
-    paintList: paintList
-  };
+  var K="nova.chats",KC="nova.chat.current",host=document.getElementById("messages"),temporaryChat=null;
+  function read(){try{var a=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+  function write(a){try{localStorage.setItem(K,JSON.stringify(a));}catch(e){}}
+  function getCur(){try{return localStorage.getItem(KC)||"";}catch(e){return"";}}
+  function setCur(id){try{localStorage.setItem(KC,id);}catch(e){}}
+  function uid(){return"c"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);}
+  function find(id){var a=read();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+  function unlocked(id){try{return sessionStorage.getItem("nova.chat.unlock."+id)==="1";}catch(e){return false;}}
+  function create(){temporaryChat=null;document.body.classList.remove("nova-temp-active");var c={id:uid(),title:"",ts:Date.now(),msgs:[]},a=read();a.unshift(c);write(a);setCur(c.id);return c;}
+  function current(){if(temporaryChat)return temporaryChat;var id=getCur(),c=id?find(id):null;if(c&&c.lock&&!unlocked(c.id)){window.__novaLockedPendingId=c.id;return create();}return c||create();}
+  function save(c){if(temporaryChat&&c.id===temporaryChat.id){temporaryChat=c;return;}var a=read(),found=false;for(var i=0;i<a.length;i++)if(a[i].id===c.id){a[i]=c;found=true;break;}if(!found)a.unshift(c);write(a);}
+  function push(who,text,img){if(!text&&!img)return;var c=current();c.msgs.push({who:who,text:String(text||""),img:img||"",ts:Date.now()});c.ts=Date.now();if(!c.title&&who==="me"){var t=String(text||"").replace(/\s+/g," ").trim();c.title=t.length>42?t.slice(0,42)+"…":t;}save(c);if(!temporaryChat)paintList();}
+  function context(limit){var c=current(),msgs=c.msgs.slice(-(limit||12)),out=[];for(var i=0;i<msgs.length;i++)out.push({role:msgs[i].who==="me"?"user":"assistant",content:msgs[i].text});return out;}
+  function paintList(){if(temporaryChat)return;var ul=document.getElementById("chatList");if(!ul)return;var a=read().slice().sort(function(x,y){return(y.ts||0)-(x.ts||0);}),id=getCur();ul.innerHTML="";for(var i=0;i<a.length;i++){if(!a[i].msgs||!a[i].msgs.length)continue;var li=document.createElement("li"),b=document.createElement("button");if(a[i].id===id)b.className="active";b.textContent=a[i].title||"محادثة";(function(cid){b.addEventListener("click",function(){setCur(cid);location.reload();});})(a[i].id);li.appendChild(b);ul.appendChild(li);}}
+  function restore(){var c=current();if(!host||!c.msgs.length)return;var greet=document.getElementById("greet");if(greet&&greet.parentNode)greet.parentNode.removeChild(greet);var bg=document.querySelector(".bg");if(bg)bg.classList.add("dim");var stage=document.getElementById("stage");if(stage)stage.classList.add("chatting");var add=window.NovaAnim&&window.NovaAnim.appendBubble?window.NovaAnim.appendBubble:null;if(!add)return;for(var i=0;i<c.msgs.length;i++)add(host,c.msgs[i].who,c.msgs[i].text,c.msgs[i].img);host.scrollTop=host.scrollHeight;}
+  function hook(){var A=window.NovaAnim;if(!A||!A.appendBubble||A.__chats)return;var orig=A.appendBubble;A.appendBubble=function(h,who,text,img){var row=orig.apply(this,arguments);try{push(who,text,img);}catch(e){}return row;};A.__chats=true;}
+  function startTemporary(){temporaryChat={id:"temp-"+Date.now().toString(36),title:"temporary chat",ts:Date.now(),msgs:[]};if(host)host.innerHTML="";var greet=document.getElementById("greet");if(greet)greet.classList.add("gone");var stage=document.getElementById("stage");if(stage)stage.classList.add("chatting");document.body.classList.add("nova-temp-active");return temporaryChat;}
+  function endTemporary(){if(!temporaryChat)return;temporaryChat=null;document.body.classList.remove("nova-temp-active");try{location.reload();}catch(e){}}
+  restore();hook();paintList();var newBtn=document.querySelector(".drawer-new");if(newBtn)newBtn.addEventListener("click",function(){create();location.reload();});
+  window.NovaChats={current:current,list:read,create:create,context:context,paintList:paintList,startTemporary:startTemporary,endTemporary:endTemporary,isTemporary:function(){return!!temporaryChat;}};
 })();
 </script>
 <script>
@@ -5143,6 +5143,403 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
   });
 }
+</script>
+<script>
+(function () {
+  "use strict";
+  var TXT = {
+    privacy: "نوفا بتشتغل على جهازك.\n- محادثاتك وإعداداتك محفوظة على الموبايل بس. إحنا مفيش عندنا سيرفر بنحفظ فيه كلامك.\n- عشان نوفا ترد عليك، الرسالة بتتبعت لمزوّد الموديل (Groq) ويرجع الرد. المزوّد بيقول إنه مش بيحفظ الرسايل بشكل افتراضي، لكن ممكن يحتفظ بيها مؤقتًا لأسباب تشغيل أو حماية من إساءة الاستخدام.\n- لو ربطت حساب Google، نوفا بتطلب صلاحية قراءة على Gmail وCalendar وDrive وYouTube. في النسخة دي اللي بيستخدم منها فعليًا هو التحقق من إيميل Gmail بتاعك بس، والباقي لسه مش مستخدم. وتقدر تفصل الحساب في أي وقت.\n- لو طلبت بحث في الويب وكان مفتاح البحث متاح، كلام البحث بيتبعت لمحرك البحث (Serper) ويرجع النتايج.\n- مفيش بيع لبياناتك، ومفيش مشاركة مع أي حد غير المزوّدين دول ووقت استخدامك ليهم.\n- Delete data بيمسح بيانات نوفا من على جهازك: المحادثات والذاكرة والإعدادات والصورة والعمر. مفيش رجوع بعد كده.",
+    temp: "الشات ده مش بيتحفظ على جهازك، وبيمسح أول ما تخرج."
+  };
+  function lang() { try { return window.NovaSettings && window.NovaSettings.lang ? window.NovaSettings.lang() : "ar"; } catch (e) { return "ar"; } }
+  function T(ar, en) { return lang() === "ar" ? ar : en; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]; }); }
+  function getChats() { try { return window.NovaChats ? window.NovaChats.list() : JSON.parse(localStorage.getItem("nova.chats") || "[]"); } catch (e) { return []; } }
+  function saveChats(a) { try { localStorage.setItem("nova.chats", JSON.stringify(a)); if (window.NovaChats && window.NovaChats.paintList) window.NovaChats.paintList(); } catch (e) {} }
+  function findChat(id) { return getChats().find(function (c) { return c.id === id; }) || null; }
+  function getProjects() { try { return window.NovaProjects && window.NovaProjects.list ? window.NovaProjects.list() : JSON.parse(localStorage.getItem("nova.projects") || "[]"); } catch (e) { return []; } }
+  function saveProjects(a) { try { localStorage.setItem("nova.projects", JSON.stringify(a)); } catch (e) {} }
+  function toast(msg) { if (window.NovaAccount && window.NovaAccount.open) { var el = document.getElementById("accToast"); if (el) { el.textContent = msg; el.classList.add("on"); setTimeout(function () { el.classList.remove("on"); }, 1800); return; } } }
+
+  var css = document.createElement("style");
+  css.textContent = `
+  .drawer-chats li{display:flex;align-items:center;gap:4px;padding:0 5px 0 8px}
+  .drawer-chats li>button.nova-chat-title{flex:1;min-width:0;width:auto;text-align:left}
+  .drawer-chats button.nova-chat-pencil{width:34px;min-width:34px;padding:0;display:grid;place-items:center;flex:0 0 34px}
+  .nova-chat-pencil{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;color:#aaa;background:transparent;border:0}
+  .nova-chat-pencil:active{background:rgba(255,255,255,.10);color:#fff}
+  .nova-chat-lock{font-size:13px;opacity:.75;flex:0 0 18px;text-align:center}
+  .nova-chat-sheet-shade,.nova-chat-dialog-shade,.nova-account-shade{position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.58);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+  .nova-chat-sheet-shade.on,.nova-chat-dialog-shade.on,.nova-account-shade.on{opacity:1;visibility:visible}
+  .nova-chat-sheet,.nova-chat-dialog,.nova-account-sheet{position:fixed;z-index:10021;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,520px);max-height:82vh;overflow:auto;border-radius:24px 24px 0 0;background:#111114;color:#f4f4f6;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 50px rgba(0,0,0,.48);transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+  .nova-chat-sheet-shade.on .nova-chat-sheet,.nova-chat-dialog-shade.on .nova-chat-dialog,.nova-account-shade.on .nova-account-sheet{transform:translate(-50%,0)}
+  .nova-sheet-title{font-size:17px;font-weight:650;margin:3px 4px 14px}
+  .nova-sheet-item,.nova-sheet-action{width:100%;min-height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.055);color:#eee;text-align:left;padding:12px 14px;margin:4px 0;font:inherit}
+  .nova-sheet-item:active,.nova-sheet-action:active{background:rgba(255,255,255,.12)}
+  .nova-sheet-item.danger,.nova-sheet-action.danger{color:#ff6673}
+  .nova-sheet-input{width:100%;box-sizing:border-box;background:#09090b;border:1px solid rgba(255,255,255,.14);border-radius:13px;color:#fff;padding:13px 14px;font:inherit;margin:6px 0}
+  .nova-sheet-note{color:#a7a7ae;font-size:13px;line-height:1.55;margin:8px 3px 12px}
+  .nova-sheet-row{display:flex;gap:9px;margin-top:10px}.nova-sheet-row>*{flex:1}
+  .nova-msg-time{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:11px;color:#aaa;opacity:0;white-space:nowrap;pointer-events:none;transition:opacity .12s}
+  #messages .row{position:relative;will-change:transform}
+  #messages .bubble{will-change:transform;transition:transform .08s linear}
+  #messages .row.me .nova-msg-time{left:auto;right:calc(100% + 8px)}
+  #messages .row.nova .nova-msg-time{left:calc(100% + 8px);right:auto}
+  .nova-temp-banner{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);max-width:90%;padding:9px 14px;border:1px solid rgba(var(--accent-rgb),.28);border-radius:16px;background:rgba(14,14,18,.88);color:#eee;font-size:13px;text-align:center;backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
+  .nova-temp-banner.on{opacity:1}
+  .nova-gesture-circle{position:fixed;z-index:10030;left:50%;bottom:96px;transform:translateX(-50%) translateY(40px);width:54px;height:54px;border:2px solid rgba(var(--accent-rgb),.55);border-radius:50%;display:grid;place-items:center;background:rgba(10,10,14,.8);overflow:hidden;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
+  .nova-gesture-circle::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(var(--accent-rgb),.42);transform:scaleY(var(--fill,0));transform-origin:bottom}
+  .nova-gesture-circle.on{opacity:1}
+  .nova-gesture-circle svg{position:relative;z-index:1;width:23px;height:23px;stroke:var(--accent);fill:none;stroke-width:2}
+  .nova-gesture-caption{position:fixed;z-index:10031;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);padding:12px 18px;border-radius:16px;background:rgba(12,12,16,.9);border:1px solid rgba(var(--accent-rgb),.4);color:#fff;opacity:0;pointer-events:none;transition:opacity .14s,transform .14s}
+  .nova-gesture-caption.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .nova-gesture-caption.new{top:auto;bottom:34px;transform:translateX(-50%)}
+  .nova-profile-switch{width:100%;margin:12px 0 4px;padding:11px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;color:#eee;font:inherit;text-align:left}
+  .nova-account-actions{display:grid;gap:9px;margin:14px 0}
+  .nova-account-actions button,.nova-privacy-open,.nova-add-account,.nova-delete-data{width:100%;min-height:48px;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);color:#f2f2f4;font:inherit;text-align:left}
+  .nova-account-actions button.danger{color:#ff6472}
+  .acc-out{background:rgba(235,40,55,.14)!important;border-color:rgba(235,40,55,.3)!important;color:#ff5968!important}
+  .nova-age-row{margin-top:9px}
+  .nova-age-input{width:88px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.15);background:#08080a;color:#fff;text-align:center;font:inherit}
+  .nova-privacy-page{position:absolute;inset:0;z-index:40;background:#08080a;padding:0 16px 24px;overflow:auto;display:none}
+  .nova-privacy-page.on{display:block}
+  .nova-privacy-head{position:sticky;top:0;background:#08080a;padding:14px 0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08)}
+  .nova-privacy-copy{white-space:pre-line;line-height:1.75;color:#e5e5e9;font-size:14px;padding:18px 2px}
+  .nova-local-login{margin-top:16px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.035)}
+  .nova-local-login button{display:block;width:100%;padding:12px;border:0;border-radius:12px;margin:5px 0;background:rgba(255,255,255,.06);color:#fff;text-align:left}
+  .nova-project-chat-links .pd-row{width:100%;border:0;background:transparent;color:#eee;text-align:left;font:inherit}
+  `;
+  document.head.appendChild(css);
+
+  // Bottom-sheet infrastructure for chat actions and local account flows.
+  var chatShade = document.createElement("div");
+  chatShade.className = "nova-chat-sheet-shade";
+  chatShade.innerHTML = '<div class="nova-chat-sheet" role="dialog" aria-modal="true"></div>';
+  document.body.appendChild(chatShade);
+  var sheet = chatShade.querySelector(".nova-chat-sheet");
+  var accountShade = document.createElement("div");
+  accountShade.className = "nova-account-shade";
+  accountShade.innerHTML = '<div class="nova-account-sheet" role="dialog" aria-modal="true"></div>';
+  document.body.appendChild(accountShade);
+  var accountSheet = accountShade.querySelector(".nova-account-sheet");
+  var currentChatId = null;
+  var newProjectObserver = null;
+
+  function closeChatSheet() { chatShade.classList.remove("on"); sheet.innerHTML = ""; }
+  function closeAccountSheet() { accountShade.classList.remove("on"); accountSheet.innerHTML = ""; }
+  chatShade.addEventListener("click", function (e) { if (e.target === chatShade) closeChatSheet(); });
+  accountShade.addEventListener("click", function (e) { if (e.target === accountShade) closeAccountSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeChatSheet(); closeAccountSheet(); } });
+
+    function showAddAccountForm() {
+      accountSheet.innerHTML = '<div class="nova-sheet-title">Add account</div><p class="nova-sheet-note">'+T("الحساب محلي من غير باسورد. بيانات كل حساب منفصلة على الجهاز.","Local account, no password stored. Each account's data stays separate on this device.")+'</p><input class="nova-sheet-input" id="novaNewName" autocomplete="name" placeholder="Name"><input class="nova-sheet-input" id="novaNewEmail" type="email" autocomplete="email" placeholder="Email"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action" data-do="create">Add account</button></div><p class="nova-sheet-note" id="novaAddError"></p>';
+      accountShade.classList.add("on");
+      accountSheet.onclick = function (e) { var b=e.target.closest("[data-do]"); if(!b)return; if(b.dataset.do==="cancel"){closeAccountSheet();return;} var n=accountSheet.querySelector("#novaNewName").value.trim(), emailInput=accountSheet.querySelector("#novaNewEmail"), em=emailInput.value.trim(); if(!n||!em||!emailInput.checkValidity()){accountSheet.querySelector("#novaAddError").textContent="Enter a name and valid email.";return;} window.NovaProfiles.add(n,em); };
+    }
+
+    function updateChat(id, fn) {
+    var a = getChats(); var c = a.find(function (x) { return x.id === id; });
+    if (!c) return null; fn(c, a); saveChats(a); return c;
+  }
+  function clearUnlocks() {
+    try { for (var i = sessionStorage.length - 1; i >= 0; i--) { var k = sessionStorage.key(i); if (k && k.indexOf("nova.chat.unlock.") === 0) sessionStorage.removeItem(k); } } catch (e) {}
+  }
+  function unlockKey(id) { return "nova.chat.unlock." + id; }
+  function clearTempBanner() { var b = document.querySelector(".nova-temp-banner"); if (b) b.classList.remove("on"); }
+
+  function renderChatList() {
+    if (!window.NovaChats) return;
+    var ul = document.getElementById("chatList"); if (!ul) return;
+    var chats = getChats().filter(function (c) { return c.msgs && c.msgs.length; });
+    var byRecent = chats.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var rows = Array.prototype.slice.call(ul.children);
+    rows.forEach(function (li, i) { if (byRecent[i]) li.dataset.chatId = byRecent[i].id; });
+    var sorted = chats.slice().sort(function (a, b) { return (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.ts || 0) - (a.ts || 0)); });
+    sorted.forEach(function (c) {
+      var li = ul.querySelector('li[data-chat-id="' + c.id + '"]'); if (!li) return;
+      li.dataset.chatId = c.id;
+      li.classList.add("nova-chat-li");
+      var title = li.querySelector("button:not(.nova-chat-pencil)"); if (!title) return;
+      title.dataset.chatId = c.id;
+      title.classList.add("nova-chat-title");
+      title.textContent = c.title || T("محادثة", "Chat");
+      var lock = li.querySelector(".nova-chat-lock");
+      if (c.lock) {
+        if (!lock) { lock = document.createElement("span"); lock.className = "nova-chat-lock"; lock.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>'; li.insertBefore(lock, title); }
+      } else if (lock) { lock.remove(); }
+      var pencil = li.querySelector(".nova-chat-pencil");
+      if (!pencil) {
+        pencil = document.createElement("button"); pencil.type = "button"; pencil.className = "nova-chat-pencil";
+        pencil.setAttribute("aria-label", T("تعديل المحادثة", "Edit chat"));
+        pencil.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16.5-.7 4.2 4.2-.7L19 8.5a2.3 2.3 0 0 0-3.3-3.3L4 16.5Z"/><path d="m14.7 6.2 3.1 3.1"/></svg>';
+        pencil.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); showChatMenu(c.id); });
+        li.appendChild(pencil);
+      }
+      ul.appendChild(li);
+    });
+    // Keep empty rows from the original renderer out of the displayed list.
+    rows.forEach(function (li) { if (!li.dataset.chatId) li.remove(); });
+  }
+
+  if (window.NovaChats) {
+    var paintOrig = window.NovaChats.paintList;
+    window.NovaChats.paintList = function () { paintOrig.call(window.NovaChats); renderChatList(); };
+    renderChatList();
+  }
+
+  function showChatMenu(id) {
+    currentChatId = id;
+    var c = findChat(id); if (!c) return;
+    sheet.innerHTML = '<div class="nova-sheet-title">' + esc(c.title || T("محادثة", "Chat")) + '</div>' +
+      '<button class="nova-sheet-item" data-chat-action="rename">Rename</button>' +
+      '<button class="nova-sheet-item danger" data-chat-action="delete">Delete</button>' +
+      '<button class="nova-sheet-item" data-chat-action="pin">' + (c.pinned ? "Unpin" : "Pin") + '</button>' +
+      '<button class="nova-sheet-item" data-chat-action="project">Add to project</button>' +
+      '<button class="nova-sheet-item" data-chat-action="lock">' + (c.lock ? "Remove lock" : "Lock") + '</button>' +
+      '<button class="nova-sheet-item" data-chat-action="cancel">' + T("إلغاء", "Cancel") + '</button>';
+    chatShade.classList.add("on");
+    sheet.onclick = function (e) {
+      var b = e.target.closest("[data-chat-action]"); if (!b) return;
+      var action = b.getAttribute("data-chat-action");
+      if (action === "cancel") { closeChatSheet(); return; }
+      if (action === "rename") { showRename(id); return; }
+      if (action === "delete") { showDeleteChat(id); return; }
+      if (action === "pin") { updateChat(id, function (x) { x.pinned = !x.pinned; }); closeChatSheet(); return; }
+      if (action === "project") { showProjects(id); return; }
+      if (action === "lock") { c.lock ? showRemoveLock(id) : showSetLock(id); }
+    };
+  }
+
+  function showRename(id) {
+    var c = findChat(id); if (!c) return;
+    sheet.innerHTML = '<div class="nova-sheet-title">Rename</div><input class="nova-sheet-input" id="novaRenameInput" maxlength="80" value="' + esc(c.title || "") + '"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action" data-do="save">Save</button></div>';
+    var input = sheet.querySelector("#novaRenameInput"); input.focus(); input.select();
+    sheet.onclick = function (e) { var b = e.target.closest("[data-do]"); if (!b) return; if (b.dataset.do === "save") { var v = input.value.trim(); if (v) updateChat(id, function (x) { x.title = v; }); closeChatSheet(); } else closeChatSheet(); };
+  }
+  function showDeleteChat(id) {
+    sheet.innerHTML = '<div class="nova-sheet-title">Delete chat?</div><p class="nova-sheet-note">This chat will be removed from this device.</p><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action danger" data-do="yes">Delete</button></div>';
+    sheet.onclick = function (e) { var b = e.target.closest("[data-do]"); if (!b) return; if (b.dataset.do === "yes") { var a = getChats().filter(function (x) { return x.id !== id; }); saveChats(a); if (localStorage.getItem("nova.chat.current") === id) { window.NovaChats.create(); } closeChatSheet(); if (localStorage.getItem("nova.chat.current") !== id) location.reload(); } else closeChatSheet(); };
+  }
+  function showProjects(id) {
+    var ps = getProjects();
+    sheet.innerHTML = '<div class="nova-sheet-title">Add to project</div>' + (ps.length ? ps.map(function (p) { return '<button class="nova-sheet-item" data-project="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join("") : '<p class="nova-sheet-note">No projects yet.</p>') + '<button class="nova-sheet-item" data-new-project="1">+ New project</button><button class="nova-sheet-item" data-close="1">Cancel</button>';
+    sheet.onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.close) { closeChatSheet(); return; }
+      if (b.dataset.project) { addChatToProject(id, b.dataset.project); closeChatSheet(); return; }
+      if (b.dataset.newProject) { newProjectForChat(id); }
+    };
+  }
+  function addChatToProject(chatId, projectId) {
+    updateChat(chatId, function (c) { c.projectIds = c.projectIds || []; if (c.projectIds.indexOf(projectId) < 0) c.projectIds.push(projectId); });
+    var ps = getProjects(); var p = ps.find(function (x) { return x.id === projectId; });
+    if (p) { p.chats = p.chats || []; if (p.chats.indexOf(chatId) < 0) p.chats.push(chatId); saveProjects(ps); }
+    renderProjectChats();
+  }
+  function newProjectForChat(id) {
+    if (!window.NovaProjects || !window.NovaProjects.add) { return; }
+    var before = getProjects().map(function (p) { return p.id; });
+    closeChatSheet();
+    if (newProjectObserver) newProjectObserver.disconnect();
+    newProjectObserver = new MutationObserver(function () {
+      var now = getProjects(); var fresh = now.filter(function (p) { return before.indexOf(p.id) < 0; }).sort(function (a,b) { return b.ts-a.ts; })[0];
+      if (fresh) { newProjectObserver.disconnect(); addChatToProject(id, fresh.id); }
+    });
+    newProjectObserver.observe(document.body, { childList: true, subtree: true });
+    window.NovaProjects.add();
+    setTimeout(function () { if (newProjectObserver) { var now=getProjects(); var fresh=now.filter(function(p){return before.indexOf(p.id)<0;}).sort(function(a,b){return b.ts-a.ts;})[0]; if(fresh){newProjectObserver.disconnect();addChatToProject(id,fresh.id);} } }, 10000);
+  }
+  function renderProjectChats() {
+    var panel = document.getElementById("projectPanel"), body = document.getElementById("pdBody");
+    if (!panel || !body) return;
+    var pid = panel.getAttribute("data-project-id"); if (!pid) return;
+    var a = getChats().filter(function (c) { return c.projectIds && c.projectIds.indexOf(pid) >= 0; });
+    var old = body.querySelector(".nova-project-chat-links");
+    var ids = a.map(function(c){return c.id;}).join("|");
+    if (old && old.dataset.ids === ids) return;
+    if (old) old.remove();
+    if (!a.length) return;
+    var box = document.createElement("div"); box.className = "pd-sec nova-project-chat-links"; box.dataset.ids = ids;
+    box.innerHTML = '<div class="pd-lbl"><span>Chats added to this project</span></div><div class="pd-card"></div>';
+    var card = box.querySelector(".pd-card");
+    a.forEach(function (c) { var b=document.createElement("button"); b.className="pd-row"; b.textContent=(c.lock?"🔒 ":"")+(c.title||"Chat"); b.addEventListener("click",function(){openChat(c.id);}); card.appendChild(b); });
+    body.appendChild(box);
+  }
+  var projectPanel = document.getElementById("projectPanel");
+
+  function openChat(id) {
+    var c = findChat(id); if (!c) return;
+    clearUnlocks();
+    if (c.lock) { showUnlock(id); return; }
+    localStorage.setItem("nova.chat.current", id); location.reload();
+  }
+  function showUnlock(id) {
+    var c = findChat(id); if (!c) return;
+    sheet.innerHTML = '<div class="nova-sheet-title">Unlock chat</div><p class="nova-sheet-note">Enter the 5-digit code. If you forget it, it cannot be recovered.</p><input class="nova-sheet-input" id="novaUnlockInput" type="password" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="•••••"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action" data-do="unlock">Unlock</button></div><p class="nova-sheet-note" id="novaLockError"></p>';
+    chatShade.classList.add("on");
+    var input = sheet.querySelector("#novaUnlockInput"); input.focus();
+    sheet.onclick = function (e) {
+      var b = e.target.closest("[data-do]"); if (!b) return;
+      if (b.dataset.do === "cancel") { closeChatSheet(); return; }
+      if (b.dataset.do === "unlock") {
+        var code = input.value;
+        if (!/^\d{5}$/.test(code)) { sheet.querySelector("#novaLockError").textContent = "Enter exactly 5 digits."; return; }
+        verifyCode(code, c.lock).then(function (ok) {
+          input.value = "";
+          if (!ok) { sheet.querySelector("#novaLockError").textContent = "Wrong code."; return; }
+          sessionStorage.setItem(unlockKey(id), "1");
+          localStorage.setItem("nova.chat.current", id); closeChatSheet(); location.reload();
+        });
+      }
+    };
+  }
+  function bytesHex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2,"0"); }).join(""); }
+  function hexBytes(h) { var a=new Uint8Array(h.length/2); for(var i=0;i<a.length;i++) a[i]=parseInt(h.substr(i*2,2),16); return a; }
+  function randomSalt() { var a=new Uint8Array(16); crypto.getRandomValues(a); return bytesHex(a); }
+  function derive(code,saltHex,iterations) {
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:hexBytes(saltHex),iterations:iterations,hash:"SHA-256"},k,256);}).then(bytesHex);
+  }
+  function verifyCode(code,lock) { return derive(code,lock.salt,lock.iterations||150000).then(function(h){var a=h,b=lock.hash;var x=0;for(var i=0;i<a.length;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);return x===0;}).catch(function(){return false;}); }
+  function showSetLock(id) {
+    sheet.innerHTML = '<div class="nova-sheet-title">Lock chat</div><p class="nova-sheet-note">Use exactly 5 digits. The code is stored only as a salted hash. If you forget it, it cannot be recovered.</p><input class="nova-sheet-input" id="novaLockA" type="password" inputmode="numeric" autocomplete="new-password" maxlength="5" placeholder="5 digits"><input class="nova-sheet-input" id="novaLockB" type="password" inputmode="numeric" autocomplete="new-password" maxlength="5" placeholder="Repeat code"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action" data-do="save">Lock</button></div><p class="nova-sheet-note" id="novaLockError"></p>';
+    chatShade.classList.add("on");
+    sheet.onclick = function (e) {
+      var b=e.target.closest("[data-do]"); if(!b)return; if(b.dataset.do==="cancel"){closeChatSheet();return;}
+      if(b.dataset.do==="save"){
+        var a=sheet.querySelector("#novaLockA"), bb=sheet.querySelector("#novaLockB"), msg=sheet.querySelector("#novaLockError");
+        if(!/^\d{5}$/.test(a.value)||a.value!==bb.value){msg.textContent="Enter the same 5-digit code twice.";return;}
+        if(!crypto||!crypto.subtle){msg.textContent="Secure code storage is unavailable here.";return;}
+        var code=a.value, salt=randomSalt(), iterations=150000; a.value="";bb.value="";
+        derive(code,salt,iterations).then(function(hash){updateChat(id,function(c){c.lock={salt:salt,hash:hash,iterations:iterations};});try{sessionStorage.setItem(unlockKey(id),"1");}catch(e){}closeChatSheet();location.reload();}).catch(function(){msg.textContent="Could not save the lock.";});
+      }
+    };
+  }
+  function showRemoveLock(id) {
+    sheet.innerHTML = '<div class="nova-sheet-title">Remove lock</div><p class="nova-sheet-note">Enter the current code. If you forget it, it cannot be recovered.</p><input class="nova-sheet-input" id="novaUnlockInput" type="password" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="5 digits"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action danger" data-do="remove">Remove lock</button></div><p class="nova-sheet-note" id="novaLockError"></p>';
+    chatShade.classList.add("on");
+    var input=sheet.querySelector("#novaUnlockInput"); input.focus();
+    sheet.onclick=function(e){var b=e.target.closest("[data-do]");if(!b)return;if(b.dataset.do==="cancel"){closeChatSheet();return;}if(b.dataset.do==="remove"){var c=findChat(id),code=input.value;if(!/^\d{5}$/.test(code)){sheet.querySelector("#novaLockError").textContent="Enter exactly 5 digits.";return;}verifyCode(code,c.lock).then(function(ok){input.value="";if(!ok){sheet.querySelector("#novaLockError").textContent="Wrong code.";return;}updateChat(id,function(x){delete x.lock;});closeChatSheet();});}};
+  }
+
+  // Capture clicks before the original chat opener so locked chats cannot render first.
+  var chatList = document.getElementById("chatList");
+  if (chatList) chatList.addEventListener("click", function (e) {
+    var btn=e.target.closest("button[data-chat-id]"); if(!btn)return;
+    if(btn.classList.contains("nova-chat-pencil")){return;}
+    e.preventDefault();e.stopImmediatePropagation();openChat(btn.dataset.chatId);
+  }, true);
+
+  // Chat menu actions: swipe a message left to reveal its send time.
+  function addTime(row, ts) {
+    if (!row || row.querySelector(".nova-msg-time")) return;
+    var time=document.createElement("time");time.className="nova-msg-time";time.textContent=new Date(ts||Date.now()).toLocaleTimeString(lang()==="ar"?"ar-EG":undefined,{hour:"2-digit",minute:"2-digit"});row.appendChild(time);
+    var bubble=row.querySelector(".bubble");if(!bubble)return;
+    var sx=0,sy=0,dx=0,drag=false;
+    row.addEventListener("touchstart",function(e){if(!e.touches||!e.touches[0])return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;drag=false;},{passive:true});
+    row.addEventListener("touchmove",function(e){if(!e.touches||!e.touches[0])return;var x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;if(Math.abs(x)<Math.abs(y)||x>0)return;drag=true;dx=Math.max(-64,x);row.style.transform="translateX("+dx+"px)";time.style.opacity=String(Math.min(1,Math.abs(dx)/36));if(Math.abs(dx)>8)e.preventDefault();},{passive:false});
+    row.addEventListener("touchend",function(){if(!drag)return;var keep=Math.abs(dx)>34;row.style.transform=keep?"translateX(-58px)":"";time.style.opacity=keep?"1":"0";},{passive:true});
+    row.addEventListener("click",function(){row.style.transform="";time.style.opacity="0";});
+  }
+  function decorateBubbles() {
+    var host=document.getElementById("messages"); if(!host)return;
+    var msgs=window.NovaChats&&window.NovaChats.current?window.NovaChats.current().msgs:[];
+    var rows=host.querySelectorAll(":scope > .row");
+    rows.forEach(function(r,i){addTime(r,msgs[i]&&msgs[i].ts);});
+  }
+  if (window.NovaAnim && window.NovaAnim.appendBubble) {
+    var appendOrig=window.NovaAnim.appendBubble;
+    window.NovaAnim.appendBubble=function(){var row=appendOrig.apply(this,arguments);var c=window.NovaChats&&window.NovaChats.current?window.NovaChats.current():null;var msg=c&&c.msgs&&c.msgs[c.msgs.length-1];addTime(row,msg&&msg.ts);return row;};
+  }
+  var messageHost=document.getElementById("messages"); if(messageHost)new MutationObserver(decorateBubbles).observe(messageHost,{childList:true});
+  decorateBubbles();
+
+  // Pull down from the top of the conversation for a new chat; pull up from the bottom for a temporary chat.
+  var stage=document.getElementById("stage"), gestureCircle=document.createElement("div"), gestureCaption=document.createElement("div");
+  gestureCircle.className="nova-gesture-circle";gestureCircle.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  gestureCaption.className="nova-gesture-caption";document.body.appendChild(gestureCircle);document.body.appendChild(gestureCaption);
+  var gStart=null, gType=null, gDist=0;
+  function keyboardOpen(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable);}
+  function tStart(e){if(keyboardOpen()||document.body.classList.contains("drawer-open")||!e.touches||!e.touches[0]||e.target.closest("button,input,textarea,select,.panel"))return;var t=e.touches[0],r=stage.getBoundingClientRect(),m=document.getElementById("messages");gStart={x:t.clientX,y:t.clientY,topEdge:t.clientY<=r.top+34,bottomEdge:t.clientY>=r.bottom-34,atTop:stage.scrollTop<=1&&(!m||m.scrollTop<=1),atBottom:stage.scrollTop+stage.clientHeight>=stage.scrollHeight-2&&(!m||m.scrollTop+m.clientHeight>=m.scrollHeight-2)};gType=null;gDist=0;}
+  function tMove(e){if(!gStart||!e.touches||!e.touches[0])return;var t=e.touches[0],dx=t.clientX-gStart.x,dy=t.clientY-gStart.y;if(Math.abs(dx)>Math.abs(dy)*.9)return;
+    if(!gType&&dy>20&&gStart.topEdge&&gStart.atTop){gType="new";}
+    if(!gType&&dy< -20&&gStart.bottomEdge&&gStart.atBottom){gType="temp";}
+    if(!gType)return;gDist=Math.abs(dy);e.preventDefault();
+    if(gType==="new"){gestureCircle.classList.add("on");gestureCircle.style.transform="translateX(-50%) translateY("+Math.max(0,40-gDist*.3)+"px)";gestureCircle.style.setProperty("--fill",String(Math.min(1,gDist/130)));gestureCaption.textContent=gDist>105?"new chat":"";gestureCaption.classList.toggle("on",gDist>105);gestureCaption.classList.add("new");}
+    else {gestureCaption.classList.remove("new");gestureCaption.textContent="temporary chat";gestureCaption.classList.add("on");gestureCaption.style.transform="translate(-50%,-50%) scale("+Math.min(1.08,0.9+gDist/800)+")";}
+  }
+  function tEnd(){if(!gStart)return;var type=gType,dist=gDist;gStart=null;gType=null;gDist=0;gestureCircle.classList.remove("on");gestureCircle.style.setProperty("--fill","0");gestureCaption.classList.remove("on","new");if(type==="new"&&dist>130&&window.NovaChats){window.NovaChats.create();location.reload();}else if(type==="temp"&&dist>130&&window.NovaChats){window.NovaChats.startTemporary();refreshTemp();}}
+  if(stage){stage.addEventListener("touchstart",tStart,{passive:true});stage.addEventListener("touchmove",tMove,{passive:false});stage.addEventListener("touchend",tEnd,{passive:true});stage.addEventListener("touchcancel",tEnd,{passive:true});}
+
+  // Temporary mode is memory-only. The top-right settings control becomes the exit X while active.
+  var topButton=document.getElementById("settingsBtn"), originalTop=topButton?topButton.innerHTML:"", originalLabel=topButton?topButton.getAttribute("aria-label"):"Settings";
+  function refreshTemp(){if(!topButton||!window.NovaChats||!window.NovaChats.isTemporary)return;var on=window.NovaChats.isTemporary();if(on){topButton.innerHTML='<svg viewBox="0 0 24 24" class="ico"><path d="m6 6 12 12M18 6 6 18"/></svg>';topButton.setAttribute("aria-label","Exit temporary chat");topButton.classList.add("nova-temp-exit");var banner=document.querySelector(".nova-temp-banner");if(!banner){banner=document.createElement("div");banner.className="nova-temp-banner";document.body.appendChild(banner);}banner.textContent=TXT.temp;banner.classList.add("on");}else{topButton.innerHTML=originalTop;topButton.setAttribute("aria-label",originalLabel||"Settings");topButton.classList.remove("nova-temp-exit");var banner=document.querySelector(".nova-temp-banner");if(banner)banner.remove();}}
+  if(topButton)topButton.addEventListener("click",function(e){if(window.NovaChats&&window.NovaChats.isTemporary&&window.NovaChats.isTemporary()){e.preventDefault();e.stopImmediatePropagation();window.NovaChats.endTemporary();refreshTemp();}},true);
+  if(window.NovaChats){var startOrig=window.NovaChats.startTemporary,endOrig=window.NovaChats.endTemporary;window.NovaChats.startTemporary=function(){startOrig.call(window.NovaChats);refreshTemp();};window.NovaChats.endTemporary=function(){endOrig.call(window.NovaChats);refreshTemp();};}
+  refreshTemp();
+
+  // Project detail content for chats added through the chat menu.
+  var projectObserver=new MutationObserver(renderProjectChats);if(projectPanel)projectObserver.observe(projectPanel,{attributes:true,attributeFilter:["data-project-id"],childList:true,subtree:true});
+  window.NovaChatUI={renderProjectChats:renderProjectChats,renderList:renderChatList};
+
+  // Account helpers are attached after the account renderer so they survive re-renders.
+  function readAccount(){try{return JSON.parse(localStorage.getItem("nova.account.v1")||"null");}catch(e){return null;}}
+  function writeAccount(a){try{localStorage.setItem("nova.account.v1",JSON.stringify(a));if(window.NovaProfiles)window.NovaProfiles.updateCurrent(a.name,a.email);}catch(e){}}
+  function enhanceAccount(){
+    var body=document.getElementById("accBody");if(!body||body.querySelector(".nova-account-actions"))return;
+    var avatar=body.querySelector("#accAv"), out=body.querySelector("#accOut");
+    if(!avatar||!out){
+      if (body.querySelector(".nova-local-login")) { return; }
+      var plist=window.NovaProfiles&&window.NovaProfiles.list?window.NovaProfiles.list():[];
+      if(plist.length){var login=document.createElement("div");login.className="nova-local-login";login.innerHTML='<div class="nova-sheet-title">'+T("اختار حساب محلي","Choose a local account")+'</div>';
+        plist.filter(function(p){return p.local;}).forEach(function(p){var b=document.createElement("button");b.textContent=(p.name||p.email||T("حساب محلي","Local account"))+ (p.email?" · "+p.email:"");b.addEventListener("click",function(){window.NovaProfiles.login(p.id);});login.appendChild(b);});
+        var add=document.createElement("button");add.textContent=T("إضافة حساب","Add account");add.addEventListener("click",showAddAccountForm);login.appendChild(add);body.appendChild(login);}
+      return;
+    }
+    body.dataset.novaAccountReady="1";
+    var cards=body.querySelectorAll(".acc-card"), first=cards[0];
+    var age=document.createElement("div");age.className="acc-card nova-age-row";age.innerHTML='<div class="acc-row"><label class="acc-k" for="novaAgeInput">Age</label><input class="nova-age-input" id="novaAgeInput" type="number" inputmode="numeric" min="1" max="120" step="1"></div>';
+    if(first&&first.parentNode)first.parentNode.insertBefore(age,first);else body.insertBefore(age,out);
+    var acc=readAccount()||{};var ageInput=age.querySelector("#novaAgeInput");if(acc.age!=null)ageInput.value=String(acc.age);
+    ageInput.addEventListener("change",function(){var n=Number(ageInput.value);acc=readAccount()||{};acc.age=ageInput.value===""?null:(Number.isFinite(n)&&n>=1&&n<=120?Math.floor(n):null);if(acc.age==null&&ageInput.value!=="")ageInput.value="";writeAccount(acc);});
+    var sections=Array.prototype.slice.call(body.querySelectorAll(".acc-sec"));sections.forEach(function(sec){var node=sec.nextElementSibling;sec.remove();while(node&&node!==out){var next=node.nextElementSibling;node.remove();node=next;}});
+    var actions=document.createElement("div");actions.className="nova-account-actions";actions.innerHTML='<button class="nova-delete-data danger" type="button">Delete data</button><button class="nova-add-account" type="button">Add account</button><button class="nova-profile-switch" type="button">Switch account</button><button class="nova-privacy-open" type="button">Privacy</button>';
+    body.insertBefore(actions,out);out.textContent="Log out";out.classList.add("danger");
+    var profiles=window.NovaProfiles&&window.NovaProfiles.list?window.NovaProfiles.list():[];var switchBtn=actions.querySelector(".nova-profile-switch");switchBtn.hidden=profiles.length<2;
+    switchBtn.addEventListener("click",function(){showSwitchAccounts();});
+    actions.querySelector(".nova-add-account").addEventListener("click",openAddAccount);
+    actions.querySelector(".nova-delete-data").addEventListener("click",showDeleteData);
+    actions.querySelector(".nova-privacy-open").addEventListener("click",showPrivacy);
+    var avFile=body.querySelector("#accFile");if(avFile)avFile.setAttribute("accept","image/*");
+    if(avatar)avatar.addEventListener("click",function(e){e.preventDefault();e.stopImmediatePropagation();showPhotoChoice();},true);
+    var existing=body.querySelector("#novaCameraInput");if(!existing){existing=document.createElement("input");existing.id="novaCameraInput";existing.type="file";existing.accept="image/*";existing.setAttribute("capture","environment");existing.hidden=true;body.appendChild(existing);existing.addEventListener("change",function(){var f=existing.files&&existing.files[0];if(!f)return;savePhoto(f);existing.value="";});}
+    var privacy=document.createElement("div");privacy.className="nova-privacy-page";privacy.innerHTML='<div class="nova-privacy-head"><strong>Privacy</strong><button type="button" class="nova-privacy-close" aria-label="Close">×</button></div><div class="nova-privacy-copy"></div>';
+    privacy.querySelector(".nova-privacy-copy").textContent=TXT.privacy;body.appendChild(privacy);privacy.querySelector(".nova-privacy-close").addEventListener("click",function(){privacy.classList.remove("on");});
+    var sheetNode=document.createElement("div");sheetNode.className="nova-account-shade";sheetNode.innerHTML='<div class="nova-account-sheet" role="dialog" aria-modal="true"></div>';body.appendChild(sheetNode);var inner=sheetNode.querySelector(".nova-account-sheet");
+    sheetNode.addEventListener("click",function(e){if(e.target===sheetNode)sheetNode.classList.remove("on");});
+    function showPhotoChoice(){inner.innerHTML='<div class="nova-sheet-title">'+T("تغيير الصورة","Change photo")+'</div><button class="nova-sheet-item" data-photo="gallery">'+T("من المعرض","From gallery")+'</button><button class="nova-sheet-item" data-photo="camera">'+T("الكاميرا","Camera")+'</button><button class="nova-sheet-item" data-photo="cancel">'+T("إلغاء","Cancel")+'</button>';sheetNode.classList.add("on");inner.onclick=function(e){var b=e.target.closest("[data-photo]");if(!b)return;var a=readAccount()||{};sheetNode.classList.remove("on");if(b.dataset.photo==="gallery"){if(avFile)avFile.click();}else if(b.dataset.photo==="camera"){existing.click();}};}
+    function savePhoto(file){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var sz=Math.min(320,im.width,im.height),c=document.createElement("canvas");c.width=c.height=sz;c.getContext("2d").drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,sz,sz);var data=c.toDataURL("image/jpeg",.82),a=readAccount()||{};a.photo=data;writeAccount(a);var img=document.createElement("img");img.src=data;img.alt="";avatar.innerHTML="";avatar.appendChild(img);};im.src=fr.result;};fr.readAsDataURL(file);}
+    function openAddAccount(){showAddAccountForm();}
+    function showSwitchAccounts(){var list=window.NovaProfiles.list().filter(function(p){return p.local;});inner.innerHTML='<div class="nova-sheet-title">Switch account</div>'+list.map(function(p){return '<button class="nova-sheet-item" data-profile="'+esc(p.id)+'">'+esc(p.name||p.email)+' · '+esc(p.email)+'</button>';}).join("")+'<button class="nova-sheet-item" data-do="cancel">Cancel</button>';sheetNode.classList.add("on");inner.onclick=function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.profile){sheetNode.classList.remove("on");window.NovaProfiles.login(b.dataset.profile);}else sheetNode.classList.remove("on");};}
+    function showDeleteData(){inner.innerHTML='<div class="nova-sheet-title">Delete data?</div><p class="nova-sheet-note">'+T("كل بيانات نوفا المحلية على الجهاز هتتمسح نهائيًا. مفيش رجوع.","All Nova data on this device will be deleted. This cannot be undone.")+'</p><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">Cancel</button><button class="nova-sheet-action danger" data-do="yes">Delete data</button></div>';sheetNode.classList.add("on");inner.onclick=function(e){var b=e.target.closest("[data-do]");if(!b)return;if(b.dataset.do==="yes"){window.NovaProfiles.clearAll();location.reload();}else sheetNode.classList.remove("on");};}
+    function showPrivacy(){privacy.classList.add("on");}
+  }
+  var accBody=document.getElementById("accBody");if(accBody)new MutationObserver(enhanceAccount).observe(accBody,{childList:true,subtree:true});
+  enhanceAccount();
+
+  // Show local profiles on the existing sign-in screen after Log out.
+  function addLocalLoginPicker(){var body=document.getElementById("accBody");if(!body||body.querySelector("#accAv")||body.querySelector(".nova-local-login"))return;var list=window.NovaProfiles&&window.NovaProfiles.list?window.NovaProfiles.list().filter(function(p){return p.local;}):[];if(!list.length)return;var box=document.createElement("div");box.className="nova-local-login";var h=document.createElement("div");h.className="nova-sheet-title";h.textContent="Local accounts";box.appendChild(h);list.forEach(function(p){var b=document.createElement("button");b.textContent=(p.name||p.email)+" · "+p.email;b.addEventListener("click",function(){window.NovaProfiles.login(p.id);});box.appendChild(b);});var add=document.createElement("button");add.textContent="Add account";add.addEventListener("click",showAddAccountForm);box.appendChild(add);body.appendChild(box);}
+  if(accBody)new MutationObserver(addLocalLoginPicker).observe(accBody,{childList:true,subtree:true});addLocalLoginPicker();
+
+  // Reveal the current local account in the drawer profile.
+  function syncDrawerProfile(){try{var a=readAccount();var el=document.querySelector(".drawer-foot .avatar");if(a&&el){el.textContent=(a.name||a.email||"N").trim().charAt(0).toUpperCase();}}catch(e){}}
+  syncDrawerProfile();
+
+  // Project detail metadata for linked chats is redrawn when the panel changes.
+  renderProjectChats();
+  if (window.__novaLockedPendingId) { var lockedId=window.__novaLockedPendingId; window.__novaLockedPendingId=null; setTimeout(function(){showUnlock(lockedId);},260); }
+})();
+
 </script>
 </body>
 </html>
