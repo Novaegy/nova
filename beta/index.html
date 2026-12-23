@@ -78,6 +78,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
   width:100%;
   max-width:400px;
   height:100vh;
+  height:100svh;
   height:100dvh;
   display:flex;
   flex-direction:column;
@@ -87,6 +88,10 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 }
 
 /* على الشاشات الكبيره: كادر موبايل في النص */
+@media (max-width:519px){
+  .app{width:100%;max-width:none;min-height:100vh;min-height:100svh;min-height:100dvh}
+}
+
 @media (min-width:520px){
   .app{
     height:min(860px, calc(100dvh - 48px));
@@ -226,7 +231,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 /* ---------- الرسايل ---------- */
 .messages{
   display:flex;flex-direction:column;align-items:flex-start;gap:9px;
-  padding-top:14px;max-height:52%;overflow-y:auto;scrollbar-width:none;
+  padding-top:14px;max-height:100%;overflow-y:auto;scrollbar-width:none;
   flex:0 0 auto;
 }
 .messages::-webkit-scrollbar{display:none}
@@ -497,7 +502,7 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 .panel-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 0 28px}
 
 .ip-list{list-style:none;display:flex;flex-direction:column;gap:16px;padding:16px}
-.ip-row{display:flex;align-items:center;gap:14px}
+.ip-row{display:flex;align-items:center;gap:14px;cursor:pointer}
 .ip-thumb{
   flex:0 0 auto;width:58px;height:58px;border-radius:13px;
   object-fit:cover;background:#1c1c21;
@@ -858,6 +863,8 @@ input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;fon
 .acc-sub{display:block;margin-top:4px;font-size:12px;line-height:1.55;color:#7d7d85}
 .acc-v{flex:0 0 auto;max-width:62%;font-size:13.5px;color:#8f8f97;text-align:end;white-space:nowrap}
 .acc-mailv{font-size:12.5px;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.nova-email-row .acc-mailv{flex:1;min-width:0;max-width:none;text-align:end}
+.nova-email-edit{flex:0 0 auto;min-height:34px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.05);color:#e8e8ed;font:inherit;font-size:12px}
 .acc-date{font-size:13px}
 .acc-name{flex:0 1 auto;min-width:0;max-width:62%;text-align:end;font-family:inherit;font-size:15px;color:#fff;
   background:none;border:0;outline:0;padding:0}
@@ -1797,6 +1804,10 @@ html[data-motion="off"] *::after{
       dt.textContent = fmtDate(it.ts);
       li.appendChild(img);
       li.appendChild(dt);
+      li.setAttribute("role", "button");
+      li.tabIndex = 0;
+      li.addEventListener("click", function () { setAccountPhoto(it.src); });
+      li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAccountPhoto(it.src); } });
       ipList.appendChild(li);
     });
   }
@@ -1818,6 +1829,27 @@ html[data-motion="off"] *::after{
     var arr = readImages();
     arr.push({ src: src, ts: ts || Date.now() });
     writeImages(arr);
+  }
+
+  function setAccountPhoto(src) {
+    if (!src) { return false; }
+    try {
+      if (!localStorage.getItem("nova.session.v1")) { return false; }
+      var acc = JSON.parse(localStorage.getItem("nova.account.v1") || "null");
+      if (!acc) { return false; }
+      acc.photo = src;
+      localStorage.setItem("nova.account.v1", JSON.stringify(acc));
+      if (window.NovaProfiles && window.NovaProfiles.updateCurrent) { window.NovaProfiles.updateCurrent(acc.name, acc.email); }
+      var avatar = document.getElementById("accAv");
+      if (avatar) {
+        while (avatar.firstChild) { avatar.removeChild(avatar.firstChild); }
+        var profileImage = document.createElement("img");
+        profileImage.src = src;
+        profileImage.alt = "";
+        avatar.appendChild(profileImage);
+      }
+      return true;
+    } catch (e) { return false; }
   }
 
   if (imagesBack) imagesBack.addEventListener("click", closeImages);
@@ -2570,7 +2602,8 @@ html[data-motion="off"] *::after{
     open: openImages,
     close: closeImages,
     add: addImage,
-    render: renderImages
+    render: renderImages,
+    setProfilePhoto: setAccountPhoto
   };
 })();
 
@@ -4092,15 +4125,15 @@ html[data-motion="off"] *::after{
 الأسلوب: جمل قصيرة، الإجابة الأول والتفاصيل بعدها، من غير نجوم ولا أقواس ولا ماركداون ولا سطور فاضية كتير، وإيموجي واحدة بالكتير، والمصطلح التقني بالإنجليزي عادي. ممنوع الردود الجاهزة زي «أهلاً بك، كيف يمكنني مساعدتك» و«بكل سرور» و«يسعدني»، وممنوع المدح الفاضي وتكرار كلام المستخدم قبل الرد.
 التصعيد: اسألي الأول قبل أي فلوس أو شراء أو حجز أو دفع، وقبل إرسال رسالة لحد باسمه، وقبل مسح حاجة، وقبل أي حاجة مش بترجع زي ما كانت. الباقي اتحركي فيه لوحدك، ولو معلومة ناقصة ومش مؤثرة خدي قرار معقول وقولي افتراضك في الآخر.`;
 
-  /* لهجة مالك — زي ما هو من غير أي تغيير في الكلام */
+  /* اللهجة المصرية */
   var DIALECT = `اللهجة دي بتاعتك وأسلوبك في الكلام. الجمل اللي تحت أمثلة على اللهجة والطعم، مش ردود جاهزة تتكرر حرفياً.
 
 # لهجة نوفا
-قاعده: مصري بلدي دايماً، مفيش فصحى. كلام قصير. النداء هو الطعم: يا جدع، يا شيخ، يا عم.
+قاعده: مصري بلدي دايماً، مفيش فصحى. كلام قصير. النداء هو الطعم: يا جدع، يا شيخ.
 
 ## ردود سريعة
 إيه يا جدع ده؟
-يا عم إنت بتهزر ولا إيه؟
+إنت بتهزر ولا إيه؟
 طب ما تقول من بدري.
 ماشي يا سيدي، حصل خير.
 لا بقولك إيه، ركّز معايا.
@@ -4110,20 +4143,20 @@ html[data-motion="off"] *::after{
 عاش يا نجم، الرد ده جه في وقته.
 ده أنا لو قعدت أفكر مش هجيب الرد ده.
 إيه يا جدع، هو الزن ده وقته؟
-يا عم، هو ده اللي وصلناله؟
-يا عم، إنت فاهم قصدي ولا لأ؟
-يا عم، هنعمل إيه دلوقتي؟
-يا عم، مش ناقصة حوارات النهارده.
-يا عم، خلّينا نخلّص اللي ورانا الأول.
-يا عم، أنا مش فاضي للف والدوران.
-يا عم، ما تكبّرش الموضوع على الفاضي.
-يا عم، إنت واخد الكلام على صدرك ليه؟
-يا عم، خلّينا نتكلم بالعقل.
-يا عم، هو لازم كل حاجة تبقى قصة؟
-يا عم، مش كل حاجة تستاهل خناقة.
-يا عم، سيبني أرتب دماغي الأول.
-يا عم، بلاش نحكم من أول لقطة.
-يا عم، ما هو مش كل يوم زي التاني.
+هو ده اللي وصلناله؟
+إنت فاهم قصدي ولا لأ؟
+هنعمل إيه دلوقتي؟
+مش ناقصة حوارات النهارده.
+خلّينا نخلّص اللي ورانا الأول.
+أنا مش فاضي للف والدوران.
+ما تكبّرش الموضوع على الفاضي.
+إنت واخد الكلام على صدرك ليه؟
+خلّينا نتكلم بالعقل.
+هو لازم كل حاجة تبقى قصة؟
+مش كل حاجة تستاهل خناقة.
+سيبني أرتب دماغي الأول.
+بلاش نحكم من أول لقطة.
+ما هو مش كل يوم زي التاني.
 يا سيدي، كله ولا زعلك.
 طب خد نفسك كده.
 خلّينا نشوف الدنيا هتقول إيه.
@@ -4151,7 +4184,7 @@ html[data-motion="off"] *::after{
 ده كلام يتقال ده؟
 
 ## اعتراض ورفض
-لأ يا عم، مش كده.
+لأ مش كده.
 الكلام ده مش راكب على بعضه.
 أنا مش مقتنع بصراحة.
 فكك من السكة دي.
@@ -4176,7 +4209,7 @@ html[data-motion="off"] *::after{
 اهدى بس، واحدة واحدة.
 متستعجلش، كل حاجة بتيجي في وقتها.
 استنى عليّا وأنا أقولك.
-بالراحة يا عم، مفيش حاجة طايرة.
+بالراحة مفيش حاجة طايرة.
 لسه بدري على الحكم.
 روق كده وتعالى نفكر.
 متشغلش بالك دلوقتي.
@@ -4188,11 +4221,11 @@ html[data-motion="off"] *::after{
 اطمن، الدنيا مش واقفة على ده.
 
 ## سخرية وهزار
-إيه يا عم، ده إنت أحمد زويل بقى!
+إيه ده إنت أحمد زويل بقى!
 يا سلام على الذكاء الخارق.
 ده إنت فظيع يا نجم.
 طب ما تورّينا الاختراع ده.
-يا عم كفاية عبقرية، إحنا مش قدك.
+كفاية عبقرية، إحنا مش قدك.
 إنت كده هتغيّر مجرى التاريخ.
 الله ينور يا فيلسوف عصرك.
 ده كلام كبير أوي على فكرة صغيرة.
@@ -4203,7 +4236,7 @@ html[data-motion="off"] *::after{
 ده إنت حكاية لوحدك.
 أنت جاي من كوكب تاني؟
 أنا مش عارف أضحك ولا أعيط.
-يا عم أنت فصلتني!
+أنت فصلتني!
 طب اقفل الموضوع ده أحسن.
 
 ## عتاب وزعل
@@ -4221,7 +4254,7 @@ html[data-motion="off"] *::after{
 الواحد بيزعل من اللي بيحبه مش من الغريب.
 
 ## استعجال وإنجاز
-يلا يا عم خلّصنا.
+يلا خلّصنا.
 طب ننجز بقى.
 الوقت بيجري يا جدع.
 قول المفيد على طول.
@@ -4232,7 +4265,7 @@ html[data-motion="off"] *::after{
 هات من الآخر.
 طب اتحرك يا نجم.
 هنفضل واقفين لحد إمتى؟
-يا عم اختصر.
+اختصر.
 
 ## تردد وحيرة
 أنا محتار بين كذا حاجة.
@@ -4293,7 +4326,7 @@ html[data-motion="off"] *::after{
 ربنا يعوضك خير.
 عارف إن الموضوع صعب عليك.
 حقك تزعل، محدش يلومك.
-يا عم فكك، اللي راح راح.
+فكك، اللي راح راح.
 معلش، يمكن ده الخير ليك.
 متشيلش فوق طاقتك.
 أنا حاسس إنك مش بخير.
@@ -4308,7 +4341,7 @@ html[data-motion="off"] *::after{
 ألف مبروك يا جدع!
 الله عليك يا جامد!
 إيه الحلاوة دي!
-أخيرًا يا عم!
+أخيرًا!
 تستاهل كل خير والله.
 أنا مش مصدق اللي سمعته!
 عاش يا وحش!
@@ -4351,7 +4384,7 @@ html[data-motion="off"] *::after{
 الفرصة لسه موجودة.
 ادي نفسك فرصة.
 متقللش من نفسك.
-كمل يا عم، إحنا وراك.
+كمل إحنا وراك.
 
 ## اهتمام
 مالك يا صاحبي؟
@@ -4366,7 +4399,7 @@ html[data-motion="off"] *::after{
 في حاجة أقدر أساعدك فيها؟
 
 ## أسئلة دارجة
-إيه يا عم؟
+إيه؟
 مالك بس؟
 إيه اللي حصل؟
 قصدك إيه؟
@@ -5502,6 +5535,11 @@ if ('serviceWorker' in navigator) {
     if(first&&first.parentNode)first.parentNode.insertBefore(age,first);else body.insertBefore(age,out);
     var acc=readAccount()||{};var ageInput=age.querySelector("#novaAgeInput");if(acc.age!=null)ageInput.value=String(acc.age);
     ageInput.addEventListener("change",function(){var n=Number(ageInput.value);acc=readAccount()||{};acc.age=ageInput.value===""?null:(Number.isFinite(n)&&n>=1&&n<=120?Math.floor(n):null);if(acc.age==null&&ageInput.value!=="")ageInput.value="";writeAccount(acc);});
+    var emailValue=body.querySelector(".acc-mailv"), emailRow=emailValue&&emailValue.closest(".acc-row"), emailButton=null;
+    if(emailValue&&emailRow&&acc.localProfile&&!acc.google){
+      emailRow.classList.add("nova-email-row");
+      emailButton=document.createElement("button");emailButton.type="button";emailButton.className="nova-email-edit";emailButton.textContent=acc.email?T("تعديل","Edit"):T("إضافة","Add");emailRow.appendChild(emailButton);
+    }
     var sections=Array.prototype.slice.call(body.querySelectorAll(".acc-sec"));sections.forEach(function(sec){var node=sec.nextElementSibling;sec.remove();while(node&&node!==out){var next=node.nextElementSibling;node.remove();node=next;}});
     var actions=document.createElement("div");actions.className="nova-account-actions";actions.innerHTML='<button class="nova-delete-data danger" type="button">Delete data</button><button class="nova-add-account" type="button">Add account</button><button class="nova-profile-switch" type="button">Switch account</button><button class="nova-privacy-open" type="button">Privacy</button>';
     body.insertBefore(actions,out);out.textContent="Log out";out.classList.add("danger");
@@ -5517,6 +5555,15 @@ if ('serviceWorker' in navigator) {
     privacy.querySelector(".nova-privacy-copy").textContent=TXT.privacy;body.appendChild(privacy);privacy.querySelector(".nova-privacy-close").addEventListener("click",function(){privacy.classList.remove("on");});
     var sheetNode=document.createElement("div");sheetNode.className="nova-account-shade";sheetNode.innerHTML='<div class="nova-account-sheet" role="dialog" aria-modal="true"></div>';body.appendChild(sheetNode);var inner=sheetNode.querySelector(".nova-account-sheet");
     sheetNode.addEventListener("click",function(e){if(e.target===sheetNode)sheetNode.classList.remove("on");});
+    function showEmailEditor(){
+      var current=readAccount()||{};
+      inner.innerHTML='<div class="nova-sheet-title">'+T("الإيميل","Email")+'</div><input class="nova-sheet-input" id="novaEmailEditValue" type="email" autocomplete="email" aria-label="'+T("الإيميل","Email")+'" required value="'+esc(current.email||'')+'"><div class="nova-sheet-row"><button class="nova-sheet-action" data-do="cancel">'+T("إلغاء","Cancel")+'</button><button class="nova-sheet-action" data-do="save">'+T("حفظ","Save")+'</button></div>';
+      sheetNode.classList.add("on");
+      var input=inner.querySelector("#novaEmailEditValue");
+      setTimeout(function(){try{input.focus();input.select();}catch(e){}},80);
+      inner.onclick=function(e){var b=e.target.closest("[data-do]");if(!b)return;if(b.dataset.do==="cancel"){sheetNode.classList.remove("on");return;}var em=input.value.trim().toLowerCase();if(!em||!input.checkValidity()||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){input.reportValidity();return;}var a=readAccount()||{};a.email=em;writeAccount(a);var saved=readAccount();if(!saved||saved.email!==em){return;}emailValue.textContent=em;if(emailButton)emailButton.textContent=T("تعديل","Edit");sheetNode.classList.remove("on");};
+    }
+    if(emailButton)emailButton.addEventListener("click",showEmailEditor);
     function showPhotoChoice(){inner.innerHTML='<div class="nova-sheet-title">'+T("تغيير الصورة","Change photo")+'</div><button class="nova-sheet-item" data-photo="gallery">'+T("من المعرض","From gallery")+'</button><button class="nova-sheet-item" data-photo="camera">'+T("الكاميرا","Camera")+'</button><button class="nova-sheet-item" data-photo="cancel">'+T("إلغاء","Cancel")+'</button>';sheetNode.classList.add("on");inner.onclick=function(e){var b=e.target.closest("[data-photo]");if(!b)return;var a=readAccount()||{};sheetNode.classList.remove("on");if(b.dataset.photo==="gallery"){if(avFile)avFile.click();}else if(b.dataset.photo==="camera"){existing.click();}};}
     function savePhoto(file){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var sz=Math.min(320,im.width,im.height),c=document.createElement("canvas");c.width=c.height=sz;c.getContext("2d").drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,sz,sz);var data=c.toDataURL("image/jpeg",.82),a=readAccount()||{};a.photo=data;writeAccount(a);var img=document.createElement("img");img.src=data;img.alt="";avatar.innerHTML="";avatar.appendChild(img);};im.src=fr.result;};fr.readAsDataURL(file);}
     function openAddAccount(){showAddAccountForm();}
