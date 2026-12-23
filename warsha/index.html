@@ -37,7 +37,7 @@
   <button id="btnPause">إيقاف</button>
 </div>
 <div id="hud">draw calls: — · fps: —</div>
-<div id="note">شبكة الأرض متر × متر · الباب ٢٫١٠ م · المكتب ٠٫٧٥ م · الكرسي ٠٫٤٥ م</div>
+<div id="note">دور ٥١ — برج في دبي · الأرض متر × متر · الباب ٢٫١٠ م · المكتب ٠٫٧٥ م</div>
 <div id="load">بتحميل المكتب…</div>
 
 <script>
@@ -5203,7 +5203,7 @@ const CHARS = [
   { f:'rally_driver_woman_01',               h:1.679, role:'walk' },
   { f:'rally_driver_woman_02',               h:1.725, role:'walk' },
 ];
-const ROOM = { x0:-6, x1:6, z0:-4, z1:4, h:3.0 };
+const ROOM = { x0:-6, x1:6, z0:-4, z1:4, h:3.6 };
 const DESK = { w:1.4, d:0.7, h:0.75 };
 const CHAIR = { seat:0.45 };
 const DESK_X = [-3.6, 0, 3.6], DESK_Z = [-2.2, 0.6];
@@ -5216,36 +5216,40 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0b10);
-scene.fog = new THREE.Fog(0x0b0b10, 26, 46);
+scene.background = new THREE.Color(0xbcd6ea);
 
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.05, 120);
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.12, 14000);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.09;
 controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 2; controls.maxDistance = 26;
 controls.enabled = false;
 
 // ============ lights ============
-scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a34, 0.62));
-const sun = new THREE.DirectionalLight(0xfff2e0, 1.25);
-sun.position.set(-4, 6.5, -7);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x8f8a7d, 0.5));
+const sun = new THREE.DirectionalLight(0xfff4e2, 0.95);
+sun.position.set(-14, 18, -22);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 const sc = sun.shadow.camera;
 sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=0.5; sc.far=26;
 sun.shadow.bias = -0.0016;
 scene.add(sun);
-const lamp1 = new THREE.PointLight(0xffe9c9, 0.55, 12, 2); lamp1.position.set(-3, 2.7, -1); scene.add(lamp1);
-const lamp2 = new THREE.PointLight(0xffe9c9, 0.55, 12, 2); lamp2.position.set(3, 2.7, 1); scene.add(lamp2);
+const lamp1 = new THREE.PointLight(0xfff2e0, 0.35, 14, 2); lamp1.position.set(-3, 3.2, -1); scene.add(lamp1);
+const lamp2 = new THREE.PointLight(0xfff2e0, 0.35, 14, 2); lamp2.position.set(3, 3.2, 1); scene.add(lamp2);
 
-// ============ room ============
-const matFloor = new THREE.MeshStandardMaterial({ color:0x3c3c46, roughness:0.95 });
-const matWall  = new THREE.MeshStandardMaterial({ color:0xcfcfc8, roughness:0.95, side:THREE.DoubleSide });
-const matCeil  = new THREE.MeshStandardMaterial({ color:0xe8e8e2, roughness:1, side:THREE.FrontSide });
-const matDark  = new THREE.MeshStandardMaterial({ color:0x2a2a33, roughness:0.7 });
-const matGlass = new THREE.MeshStandardMaterial({ color:0xbfe0ff, emissive:0x9ec9f5, emissiveIntensity:0.85, roughness:0.25 });
+// ============ room: Dubai tower, floor 51 ============
+const matFloor = new THREE.MeshStandardMaterial({ color:0xdcd8cf, roughness:0.55, metalness:0.05 });
+const matWall  = new THREE.MeshStandardMaterial({ color:0xf3f1ec, roughness:0.95, side:THREE.DoubleSide });
+const matCeil  = new THREE.MeshStandardMaterial({ color:0xe4e2da, roughness:1, side:THREE.FrontSide });
+const matDark  = new THREE.MeshStandardMaterial({ color:0x33373e, roughness:0.5, metalness:0.4 });
+const matMull  = new THREE.MeshStandardMaterial({ color:0x3b4048, roughness:0.35, metalness:0.7 });
+const matGlass = new THREE.MeshStandardMaterial({ color:0xc6ddf2, transparent:true, opacity:0.13, roughness:0.05, metalness:0.0, side:THREE.DoubleSide, depthWrite:false });
+const matTower = new THREE.MeshStandardMaterial({ color:0x8ea3b8, roughness:0.95, metalness:0.0 });
+const matTower2= new THREE.MeshStandardMaterial({ color:0x7c92a8, roughness:0.95, metalness:0.0 });
 
 const W = ROOM.x1-ROOM.x0, D = ROOM.z1-ROOM.z0;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), matFloor);
@@ -5256,32 +5260,41 @@ for (let x = ROOM.x0; x <= ROOM.x1 + 0.001; x += 1) gridPts.push(x, 0.006, ROOM.
 for (let z = ROOM.z0; z <= ROOM.z1 + 0.001; z += 1) gridPts.push(ROOM.x0, 0.006, z, ROOM.x1, 0.006, z);
 const gridGeo = new THREE.BufferGeometry();
 gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
-const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color:0xd2d2e6, transparent:true, opacity:0.5 }));
+const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color:0xb9b3a6, transparent:true, opacity:0.45 }));
 scene.add(grid);
 
 function wall(w, h, d, x, y, z, mat) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || matWall);
   m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = false; scene.add(m); return m;
 }
-wall(W, ROOM.h, 0.15, 0, ROOM.h/2, ROOM.z0-0.075);           // back
-wall(0.15, ROOM.h, D, ROOM.x0-0.075, ROOM.h/2, 0);            // left
-wall(0.15, ROOM.h, D, ROOM.x1+0.075, ROOM.h/2, 0);            // right
+
+// solid walls: front (z1) and right (x1)
 const frontWall = wall(W, ROOM.h, 0.15, 0, ROOM.h/2, ROOM.z1+0.075);
+wall(0.15, ROOM.h, D, ROOM.x1+0.075, ROOM.h/2, 0);
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), matCeil);
 ceiling.rotation.x = Math.PI/2; ceiling.position.set(0, ROOM.h, 0); scene.add(ceiling);
 
-// windows on the back wall
-[-3.6, 0, 3.6].forEach(x => {
-  const w = 1.7, h = 1.35, sill = 0.95, z = ROOM.z0 + 0.02;
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), matGlass);
-  g.position.set(x, sill + h/2, z + 0.01); scene.add(g);
-  const fr = 0.06;
-  wall(w + fr*2, fr, 0.1, x, sill + h + fr/2, z, matDark);
-  wall(w + fr*2, fr, 0.1, x, sill - fr/2, z, matDark);
-  wall(fr, h + fr*2, 0.1, x - w/2 - fr/2, sill + h/2, z, matDark);
-  wall(fr, h + fr*2, 0.1, x + w/2 + fr/2, sill + h/2, z, matDark);
-  wall(0.04, h, 0.08, x, sill + h/2, z + 0.02, matDark);
-});
+// ---- curtain wall: floor-to-ceiling glass on back (z0) and left (x0) ----
+function curtainWall(len, cx, cz, rotY) {
+  const g = new THREE.Group();
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(len, ROOM.h - 0.04), matGlass);
+  pane.position.set(0, ROOM.h/2, 0); g.add(pane);
+  const nSeg = Math.round(len / 1.5);
+  for (let i = 0; i <= nSeg; i++) {
+    const x = -len/2 + (len/nSeg)*i;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, ROOM.h, 0.14), matMull);
+    m.position.set(x, ROOM.h/2, 0); m.castShadow = false; g.add(m);
+  }
+  [[0.03, 0.1], [ROOM.h - 0.05, 0.12], [1.05, 0.06]].forEach(([y, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.16), matMull);
+    m.position.set(0, y, 0); g.add(m);
+  });
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.34), matDark);
+  sill.position.set(0, 0.06, 0.06); sill.receiveShadow = true; g.add(sill);
+  g.position.set(cx, 0, cz); g.rotation.y = rotY; scene.add(g); return g;
+}
+curtainWall(W, 0, ROOM.z0 + 0.02, 0);              // back, facing the skyline
+curtainWall(D, ROOM.x0 + 0.02, 0, Math.PI/2);      // left
 
 // door on the right wall (2.10 m)
 (function door() {
@@ -5299,12 +5312,85 @@ ceiling.rotation.x = Math.PI/2; ceiling.position.set(0, ROOM.h, 0); scene.add(ce
   sl.position.set(ROOM.x1 - 0.2, dh + 0.35, z); sl.rotation.y = -Math.PI/2; scene.add(sl);
 })();
 
-// ceiling light panels
-[-3, 0, 3].forEach(x => {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0xfff6e0, emissiveIntensity:0.9 }));
+// ceiling light strips (daylight does most of the work)
+[-3.2, 0, 3.2].forEach(x => {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.16), new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0xfff6e6, emissiveIntensity:0.55 }));
   p.rotation.x = Math.PI/2; p.position.set(x, ROOM.h - 0.02, 0); scene.add(p);
 });
 
+// ============ Dubai: sky, skyline, sun ============
+(function sky() {
+  const cv = document.createElement('canvas'); cv.width = 8; cv.height = 256;
+  const g = cv.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0.0, '#1f5fa8');
+  grd.addColorStop(0.35, '#4d8fd0');
+  grd.addColorStop(0.62, '#9dc4e6');
+  grd.addColorStop(0.85, '#dbe7f0');
+  grd.addColorStop(1.0, '#efe6d9');
+  g.fillStyle = grd; g.fillRect(0, 0, 8, 256);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(4800, 24, 16),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(dome);
+})();
+scene.fog = new THREE.Fog(0xc9d6e4, 620, 4300);
+
+// ground far below (we are on floor 51 ≈ 200 m up)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000),
+  new THREE.MeshStandardMaterial({ color:0x9fabb9, roughness:1 }));
+ground.rotation.x = -Math.PI/2; ground.position.y = -200; scene.add(ground);
+
+// skyline: deterministic pseudo-random towers in the back/left arc
+let seed = 20261223;
+const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const boxes = [], boxes2 = [];
+for (let i = 0; i < 110; i++) {
+  const a = -1.95 + rnd() * 3.9;                        // arc across the back (z<0) and left
+  const dist = 480 + rnd() * 1900;
+  const x = Math.sin(a) * dist, z = -Math.cos(a) * dist;
+  const w = 26 + rnd() * 55, d = 26 + rnd() * 55, h = 70 + rnd() * 380;
+  (i % 3 ? boxes : boxes2).push([x, -200 + h/2, z, w, h, d]);
+}
+function towerInst(list, mat) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), mat, list.length);
+  const dm = new THREE.Object3D();
+  list.forEach((t, i) => {
+    dm.position.set(t[0], t[1], t[2]);
+    dm.rotation.set(0, 0, 0);
+    dm.scale.set(t[3], t[4], t[5]);
+    dm.updateMatrix(); m.setMatrixAt(i, dm.matrix);
+  });
+  m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; scene.add(m); return m;
+}
+towerInst(boxes, matTower); towerInst(boxes2, matTower2);
+
+// Burj Khalifa silhouette (828 m, ~1.2 km away, base 200 m below us)
+(function burj() {
+  const g = new THREE.Group();
+  const segs = [[44,44,150],[37,37,130],[30,30,120],[24,24,110],[18,18,100],[12,12,90],[7,7,80]];
+  let y = -200;
+  segs.forEach(([w, d, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matTower);
+    m.position.set(0, y + h/2, 0); g.add(m); y += h;
+  });
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 4.5, 148, 6), matTower);
+  sp.position.set(0, y + 74, 0); g.add(sp);
+  g.position.set(-1080, 0, -380); scene.add(g);
+})();
+
+// second landmark: a twisted tower closer to the left glass
+(function twist() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(34, 26, 34), matTower2);
+    m.position.set(0, -200 + 13 + i * 26, 0);
+    m.rotation.y = i * 0.14;
+    m.scale.set(1 - i * 0.045, 1, 1 - i * 0.045);
+    g.add(m);
+  }
+  g.position.set(-760, 0, 320); scene.add(g);
+})();
 // ============ labels ============
 function makeLabel(text, color) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
