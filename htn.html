@@ -2023,6 +2023,14 @@ function setScreen(index){
     topbarEl.classList.remove('in');
     void topbarEl.offsetWidth;
     topbarEl.classList.add('in');
+    var openNow = document.querySelectorAll('.subpage.open');
+    for (var k = 0; k < openNow.length; k++) openNow[k].classList.remove('open');
+    if (index === 0 || index === 4) {
+      openPage('pageExams');
+    } else if (index === 1) {
+      var firstLesson = document.querySelector('#homeView .bk-row');
+      if (firstLesson) firstLesson.scrollIntoView({ block: 'start' });
+    }
   }
 }
 
