@@ -3162,7 +3162,7 @@ function prefetchBanks(){
     var k = BANKS[i++].k;
     bankLoad(k, function(){ setTimeout(step, 400); });
   };
-  setTimeout(step, 700);
+  setTimeout(step, 150);
 }
 function renderExamsPage(){
   var box = document.getElementById('examsBody');
