@@ -1941,51 +1941,18 @@ function renderBadgesPage(){
   box.innerHTML = html;
 }
 
-function storeScore(k, n){
-  var s = stOf(k, n), ok = 0, done = 0, key;
-  for (key in s.a) if (s.a[key]) { done++; if (s.a[key].ok) ok++; }
-  for (key in s.g) if (s.g[key] && s.g[key].v) { done++; if (s.g[key].v === 'صح') ok++; }
-  return { ok: ok, done: done };
-}
-function cardMeta(k, n, nq){
-  var sc = storeScore(k, n);
-  var meta = nq + ' سؤال · صح ' + sc.ok + ' من ' + sc.done;
-  if (sc.done === nq) meta += ' · خلصته';
-  return meta;
-}
-function cardHTMLk(k, n, nq){
-  return '<button class="tg-card" data-bank="' + k + '" data-ex="' + n + '">' +
-    '<span class="tg-num">' + n + '</span>' +
-    '<span class="tg-body"><span class="tg-name">Exam ' + n + '</span>' +
-    '<span class="tg-meta">' + cardMeta(k, n, nq) + '</span></span>' +
-    '<span class="tg-chev">&#8250;</span></button>';
-}
-function prefetchBanks(){
-  var i = 0;
-  var step = function(){
-    if (i >= BANKS.length) return;
-    var k = BANKS[i++].k;
-    bankLoad(k, function(){ setTimeout(step, 300); });
-  };
-  setTimeout(step, 900);
-}
 function renderExamsPage(){
   var box = document.getElementById('examsBody');
-  if (!box) return;
-  var solved = 0, i, j;
-  for (i = 0; i < BANKS.length; i++){
-    for (j = 1; j <= BANKS[i].ne; j++) if (storeScore(BANKS[i].k, j).done === BANKS[i].nq) solved++;
+  var n = studentExams();
+  var html = '<div class="big-stat"><b>' + n + '</b><span>exams solved</span></div>';
+  if (!n) {
+    html += '<div class="empty">' +
+      '<div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2.4"/><path d="M9 4.5V3h6v1.5"/><path d="M8.8 11h6.4"/><path d="M8.8 15h4.2"/></svg></div>' +
+      '<h3>No exams yet</h3>' +
+      '<p>Finish an exam and it will appear here with your result.</p>' +
+      '</div>';
   }
-  var h = '<div class="big-stat"><b>' + solved + '</b><span>exams solved</span></div>';
-  for (i = 0; i < BANKS.length; i++){
-    var b = BANKS[i];
-    h += '<div id="bank-' + b.k + '"><div class="tg-set"><p class="tg-set-name">' + b.title +
-         '</p><p class="tg-set-sub">' + b.sub + '</p></div><div class="tg-list">';
-    for (j = 1; j <= b.ne; j++) h += cardHTMLk(b.k, j, b.nq);
-    h += '</div></div>';
-  }
-  box.innerHTML = h;
-  prefetchBanks();
+  box.innerHTML = html;
 }
 
 /* subjects — picker only, it does not load anything */
@@ -3169,29 +3136,51 @@ function cardHTML(k, ex){
     '<span class="tg-meta">' + meta + '</span></span>' +
     '<span class="tg-chev">&#8250;</span></button>';
 }
+function storeScore(k, n){
+  var s = stOf(k, n), ok = 0, done = 0, key;
+  for (key in s.a) if (s.a[key]) { done++; if (s.a[key].ok) ok++; }
+  for (key in s.g) if (s.g[key] && s.g[key].v) { done++; if (s.g[key].v === 'صح') ok++; }
+  return { ok: ok, done: done };
+}
+function cardMeta(k, n, nq){
+  var sc = storeScore(k, n);
+  var meta = nq + ' سؤال · صح ' + sc.ok + ' من ' + sc.done;
+  if (sc.done === nq) meta += ' · خلصته';
+  return meta;
+}
+function cardHTMLk(k, n, nq){
+  return '<button class="tg-card" data-bank="' + k + '" data-ex="' + n + '">' +
+    '<span class="tg-num">' + n + '</span>' +
+    '<span class="tg-body"><span class="tg-name">Exam ' + n + '</span>' +
+    '<span class="tg-meta">' + cardMeta(k, n, nq) + '</span></span>' +
+    '<span class="tg-chev">&#8250;</span></button>';
+}
+function prefetchBanks(){
+  var i = 0;
+  var step = function(){
+    if (i >= BANKS.length) return;
+    var k = BANKS[i++].k;
+    bankLoad(k, function(){ setTimeout(step, 400); });
+  };
+  setTimeout(step, 700);
+}
 function renderExamsPage(){
   var box = document.getElementById('examsBody');
   if (!box) return;
-  var solved = 0;
-  for (var i = 0; i < BANKS.length; i++) solved += bankSolved(BANKS[i].k);
+  var solved = 0, i, j;
+  for (i = 0; i < BANKS.length; i++){
+    for (j = 1; j <= BANKS[i].ne; j++) if (storeScore(BANKS[i].k, j).done === BANKS[i].nq) solved++;
+  }
   var h = '<div class="big-stat"><b>' + solved + '</b><span>exams solved</span></div>';
-  for (var i = 0; i < BANKS.length; i++) h += '<div id="bank-' + BANKS[i].k + '"></div>';
+  for (i = 0; i < BANKS.length; i++){
+    var b = BANKS[i];
+    h += '<div id="bank-' + b.k + '"><div class="tg-set"><p class="tg-set-name">' + b.title +
+         '</p><p class="tg-set-sub">' + b.sub + '</p></div><div class="tg-list">';
+    for (j = 1; j <= b.ne; j++) h += cardHTMLk(b.k, j, b.nq);
+    h += '</div></div>';
+  }
   box.innerHTML = h;
-  BANKS.forEach(function(b){
-    var slot = document.getElementById('bank-' + b.k);
-    if (!slot) return;
-    slot.innerHTML = '<div class="tg-set"><p class="tg-set-name">' + b.title + '</p><p class="tg-set-sub">' + b.sub + '</p></div><p class="q-note">بيحمّل الامتحانات...</p>';
-    bankLoad(b.k, function(err){
-      var el = document.getElementById('bank-' + b.k);
-      if (!el) return;
-      if (err){ el.innerHTML = '<div class="tg-set"><p class="tg-set-name">' + b.title + '</p></div><p class="q-note">مقدرتش أحمّل امتحانات ' + b.title + '. اتأكد من النت وجرب تاني.</p>'; return; }
-      var html = '<div class="tg-set"><p class="tg-set-name">' + b.title + '</p><p class="tg-set-sub">' + b.sub + '</p></div><div class="tg-list">';
-      var d = bankGet(b.k);
-      for (var j = 0; j < d.exams.length; j++) html += cardHTML(b.k, d.exams[j]);
-      html += '</div>';
-      el.innerHTML = html;
-    });
-  });
+  prefetchBanks();
 }
 function qHTML(q, idx, s){
   var kind = q.k === 'm' ? 'اختيار' : (q.k === 't' ? 'صح/غلط' : 'مقالي');
