@@ -1622,7 +1622,7 @@ html[data-motion="off"] *::after{
       e.stopImmediatePropagation();
     }, true);
 
-    document.addEventListener("pointerdown", function (e) {
+    app.addEventListener("pointerdown", function (e) {
       if (!e.isPrimary || e.button !== 0) return;
       var target = e.target;
       if (target && target.nodeType !== 1) target = target.parentElement;
@@ -1638,7 +1638,7 @@ html[data-motion="off"] *::after{
       pointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
-    });
+    }, true);
 
     document.addEventListener("pointermove", function (e) {
       if (!tracking || e.pointerId !== pointerId) return;
@@ -1668,7 +1668,7 @@ html[data-motion="off"] *::after{
       } else if (mode === "closing") {
         drawer.style.transform = "translate3d(" + Math.max(-width * 1.02, Math.min(0, dx)) + "px,0,0)";
       }
-    });
+    }, true);
 
     function finish(e, canceled) {
       if (!tracking || e.pointerId !== pointerId) return;
@@ -1687,8 +1687,8 @@ html[data-motion="off"] *::after{
       }
     }
 
-    document.addEventListener("pointerup", function (e) { finish(e, false); });
-    document.addEventListener("pointercancel", function (e) { finish(e, true); });
+    document.addEventListener("pointerup", function (e) { finish(e, false); }, true);
+    document.addEventListener("pointercancel", function (e) { finish(e, true); }, true);
   })();
 
   /* ---------- press feedback ---------- */
