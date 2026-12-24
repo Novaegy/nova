@@ -347,6 +347,15 @@
   .subpage.open{transform:none;}
   /* exams is a normal page: the bottom bar stays usable, so it must not be covered */
   #pageExams{bottom:calc(65px + env(safe-area-inset-bottom));padding-bottom:24px;}
+  #pageSubjects{bottom:calc(65px + env(safe-area-inset-bottom));padding-bottom:24px;}
+  .subj-tick{
+    width:28px;height:28px;flex:0 0 28px;border-radius:50%;border:1.5px dashed var(--line);
+    background:var(--white);color:transparent;display:flex;align-items:center;justify-content:center;
+    margin-right:auto;
+  }
+  .subj-tick svg{width:15px;height:15px;}
+  .subj.sel{border-color:rgba(var(--accent-rgb),.38);}
+  .subj.sel .subj-tick{border-style:solid;border-color:var(--green);background:var(--green-soft);color:var(--green);}
   .subpage-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
   .back-btn{
     width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:1.5px solid var(--line);background:var(--cream);
@@ -1201,6 +1210,16 @@
       <div id="examsBody"></div>
     </div>
 
+    <div class="subpage" id="pageSubjects">
+      <div class="tg-list" id="subjList" dir="rtl">
+        <button class="tg-card subj" data-subject="Science"><span class="tg-body"><span class="tg-name">Science</span></span><span class="subj-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg></span></button>
+        <button class="tg-card subj" data-subject="Arabic"><span class="tg-body"><span class="tg-name">Arabic</span></span><span class="subj-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg></span></button>
+        <button class="tg-card subj" data-subject="English"><span class="tg-body"><span class="tg-name">English</span></span><span class="subj-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg></span></button>
+        <button class="tg-card subj" data-subject="French"><span class="tg-body"><span class="tg-name">French</span></span><span class="subj-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg></span></button>
+        <button class="tg-card subj" data-subject="Religion"><span class="tg-body"><span class="tg-name">Religion</span></span><span class="subj-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7"/></svg></span></button>
+      </div>
+    </div>
+
     <div class="subpage" id="pageTawgeeh" dir="rtl">
       <div class="subpage-head">
         <button class="back-btn" data-back="pageTawgeeh" aria-label="Back">
@@ -1936,10 +1955,30 @@ function renderExamsPage(){
   box.innerHTML = html;
 }
 
+/* subjects — picker only, it does not load anything */
+var SUBJ_KEY = 'htn_subject';
+function currentSubject(){
+  try { return localStorage.getItem(SUBJ_KEY) || ''; } catch(e){ return ''; }
+}
+function renderSubjects(){
+  var cur = currentSubject();
+  var rows = document.querySelectorAll('#subjList .subj');
+  for (var i = 0; i < rows.length; i++){
+    rows[i].classList.toggle('sel', rows[i].getAttribute('data-subject') === cur);
+  }
+}
+Array.prototype.slice.call(document.querySelectorAll('#subjList .subj')).forEach(function(b){
+  b.addEventListener('click', function(){
+    try { localStorage.setItem(SUBJ_KEY, b.getAttribute('data-subject')); } catch(e){}
+    renderSubjects();
+  });
+});
+
 function renderPage(id){
   if (id === 'pagePoints') renderPointsPage();
   else if (id === 'pageBadges') renderBadgesPage();
   else if (id === 'pageExams') renderExamsPage();
+  else if (id === 'pageSubjects') renderSubjects();
   else if (id === 'pageSettings') buildThemes();
   else if (id === 'pageSecurity') refreshSecurityRows();
 }
@@ -2027,8 +2066,7 @@ function setScreen(index){
     if (index === 0) {
       openPage('pageExams');
     } else if (index === 1) {
-      var firstLesson = document.querySelector('#homeView .bk-row');
-      if (firstLesson) firstLesson.scrollIntoView({ block: 'start' });
+      openPage('pageSubjects');
     }
   }
 }
