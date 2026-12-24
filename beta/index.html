@@ -1608,12 +1608,96 @@ html[data-motion="off"] *::after{
     app.style.touchAction = "pan-y";
     drawer.style.touchAction = "pan-y";
     var tracking = false, pointerId = null, startX = 0, startY = 0, mode = "", suppressClick = false;
+    var touchTracking = false, touchId = null, touchStartX = 0, touchStartY = 0, touchLastX = 0, touchMode = "";
 
     function clear() {
       tracking = false;
       pointerId = null;
       mode = "";
     }
+
+    function clearTouch() {
+      touchTracking = false;
+      touchId = null;
+      touchMode = "";
+    }
+
+    app.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1) { clearTouch(); return; }
+      var target = e.target;
+      if (target && target.nodeType !== 1) target = target.parentElement;
+      if (!target || !app.contains(target) || target.closest(".panel,.nova-voice-screen")) { clearTouch(); return; }
+      var touch = e.touches[0];
+      touchTracking = true;
+      touchId = touch.identifier;
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      touchLastX = touch.clientX;
+      touchMode = isOpen ? "close-candidate" : "open-candidate";
+    }, { passive: true });
+
+    app.addEventListener("touchmove", function (e) {
+      if (!touchTracking || !e.touches) return;
+      if (e.touches.length !== 1) { clearTouch(); return; }
+      var touch = e.touches[0];
+      if (touch.identifier !== touchId) return;
+      touchLastX = touch.clientX;
+      var dx = touch.clientX - touchStartX;
+      var dy = touch.clientY - touchStartY;
+      if (touchMode === "open-candidate" || touchMode === "close-candidate") {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) { clearTouch(); return; }
+        if (touchMode === "open-candidate") {
+          if (dx <= 0) { if (dx < -24) clearTouch(); return; }
+          if (dx < 8) return;
+          touchMode = "opening";
+          drawer.style.transition = "none";
+          var active = document.activeElement;
+          if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) active.blur();
+          openDrawer();
+        } else {
+          if (dx >= 0) { if (dx > 24) clearTouch(); return; }
+          if (dx > -8) return;
+          touchMode = "closing";
+          drawer.style.transition = "none";
+        }
+      }
+      if (touchMode === "opening" || touchMode === "closing") {
+        if (e.cancelable) e.preventDefault();
+        var width = drawer.getBoundingClientRect().width;
+        if (touchMode === "opening") {
+          drawer.style.transform = "translate3d(" + Math.max(-width * 1.02, dx - width * 1.02) + "px,0,0)";
+        } else {
+          drawer.style.transform = "translate3d(" + Math.max(-width * 1.02, Math.min(0, dx)) + "px,0,0)";
+        }
+      }
+    }, { passive: false });
+
+    function finishTouch(e, canceled) {
+      if (!touchTracking) return;
+      var ended = null;
+      if (e.changedTouches) {
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === touchId) { ended = e.changedTouches[i]; break; }
+        }
+      }
+      var dx = (ended ? ended.clientX : touchLastX) - touchStartX;
+      var finishedMode = touchMode;
+      clearTouch();
+      if (finishedMode !== "opening" && finishedMode !== "closing") return;
+      suppressClick = true;
+      setTimeout(function () { suppressClick = false; }, 0);
+      drawer.style.transition = "";
+      drawer.style.transform = "";
+      if (finishedMode === "opening") {
+        if (canceled || dx <= 80) closeDrawer();
+      } else if (!canceled && dx < -60) {
+        closeDrawer();
+      }
+    }
+
+    app.addEventListener("touchend", function (e) { finishTouch(e, false); }, { passive: true });
+    app.addEventListener("touchcancel", function (e) { finishTouch(e, true); }, { passive: true });
 
     document.addEventListener("click", function (e) {
       if (!suppressClick) return;
@@ -1623,7 +1707,7 @@ html[data-motion="off"] *::after{
     }, true);
 
     app.addEventListener("pointerdown", function (e) {
-      if (!e.isPrimary || e.button !== 0) return;
+      if (e.pointerType === "touch" || !e.isPrimary || e.button !== 0) return;
       var target = e.target;
       if (target && target.nodeType !== 1) target = target.parentElement;
       if (!target) return;
