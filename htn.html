@@ -912,7 +912,8 @@
   .u1-wrap{direction:ltr;text-align:left}
   .u1-wrap .q-text{text-align:left}
   .u1-wrap .q-write{direction:ltr;text-align:left}
-  .u1-wrap .sec-head{margin:16px 0 8px}
+  .u1-wrap .sec-head{margin:16px 0 8px;direction:ltr;text-align:left}
+  .u1-wrap .sec-u{direction:ltr;text-align:left}
   .u1-fig{display:block;width:100%;max-width:420px;height:auto;margin:4px 0 10px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 </style>
 </head>
@@ -3106,8 +3107,8 @@ function u1Render(){
   var title = document.getElementById('examTitle');
   if (title) title.textContent = 'Exam Unit One';
   var h = '<div class="ex-head"><span class="ex-n">' + ex.n + '</span><div>' +
-          '<p class="ex-t">Exam Unit One</p>' +
-          '<p class="ex-s">Exam No. ' + ex.n + ' · ' + ex.qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done + '</p></div></div>';
+          '<p class="ex-t">Exam No. ' + ex.n + '</p>' +
+          '<p class="ex-s">' + ex.qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done + '</p></div></div>';
   h += '<div class="u1-wrap" dir="ltr">';
   var sec = '';
   for (var i = 0; i < ex.qs.length; i++){
@@ -3158,7 +3159,7 @@ function u1Grade(k, retry){
   u1Ask(q, txt).then(function(v){
     var st = u1St(u1Cur); st.g[k] = { v: v, src: txt }; u1Put(u1Cur, st); u1ChipRefresh(k);
     var head = document.querySelector('#examBody .ex-s');
-    if (head){ var sc = u1Score(u1Cur); head.textContent = 'Exam No. ' + u1Cur + ' · ' + u1Exam(u1Cur).qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done; }
+    if (head){ var sc = u1Score(u1Cur); head.textContent = u1Exam(u1Cur).qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done; }
   }).catch(function(){
     if (!retry){ setTimeout(function(){ u1Grade(k, 1); }, 1200); return; }
     var st = u1St(u1Cur); st.g[k] = { v: '', src: txt, err: 1 }; u1Put(u1Cur, st); u1ChipRefresh(k);
