@@ -348,6 +348,9 @@
   /* exams is a normal page: the bottom bar stays usable, so it must not be covered */
   #pageExams{bottom:calc(65px + env(safe-area-inset-bottom));padding-bottom:24px;}
   #pageSubjects{bottom:calc(65px + env(safe-area-inset-bottom));padding-bottom:24px;}
+  #examBody.ar-exam .q-text{direction:rtl;text-align:right;white-space:pre-line;}
+  #examBody.ar-exam .opt{direction:rtl;text-align:right;}
+  #examBody.ar-exam .q-write{direction:rtl;text-align:right;}
   .subj-tick{
     width:28px;height:28px;flex:0 0 28px;border-radius:50%;border:1.5px dashed var(--line);
     background:var(--white);color:transparent;display:flex;align-items:center;justify-content:center;
@@ -1971,6 +1974,10 @@ Array.prototype.slice.call(document.querySelectorAll('#subjList .subj')).forEach
   b.addEventListener('click', function(){
     try { localStorage.setItem(SUBJ_KEY, b.getAttribute('data-subject')); } catch(e){}
     renderSubjects();
+    if (typeof applySubject === 'function') applySubject();
+    var eb = document.getElementById('examBody');
+    if (eb && eb.innerHTML) eb.innerHTML = '';
+    if (typeof renderExamsPage === 'function') renderExamsPage();
   });
 });
 
@@ -3061,6 +3068,46 @@ setScreen = function(index){
 
 
 /* =========================================================
+   Subject mode — Arabic uses its own bank and its own توجيه
+   ========================================================= */
+var ARBANK = { k: 'ar', file: 'ar.js', v: '1', nq: 10, ne: 10, global: 'Ur',
+  title: 'اللغة العربية', sub: 'نحو — الصف الثالث الإعدادي',
+  sec: { A: 'اقرأ القطعة ثم أجب:', B: 'اختر الإجابة الصحيحة:', C: 'أعرب ما بين القوسين:' } };
+var BANKS_SCI = null, TG_SCI = null;
+function isArabic(){
+  try { return localStorage.getItem('htn_subject') === 'Arabic'; } catch (e) { return false; }
+}
+function applySubject(){
+  var ar = isArabic();
+  if (!BANKS_SCI) BANKS_SCI = BANKS.slice();
+  BANKS.length = 0;
+  var list = ar ? [ARBANK] : BANKS_SCI;
+  for (var i = 0; i < list.length; i++) BANKS.push(list[i]);
+  if (ar && !window.ARTG && !window.__arLoading){
+    window.__arLoading = true;
+    var sc = document.createElement('script');
+    sc.src = 'ar.js?v=' + ARBANK.v;
+    sc.onload = function(){ window.__arLoading = false; applySubject(); };
+    sc.onerror = function(){ window.__arLoading = false; };
+    document.head.appendChild(sc);
+  }
+  if (ar && window.ARTG){
+    if (!TG_SCI) TG_SCI = { sets: TG.sets, units: TG.units, lessons: TG.lessons };
+    TG.sets = window.ARTG.sets; TG.units = window.ARTG.units; TG.lessons = window.ARTG.lessons;
+  } else if (TG_SCI){
+    TG.sets = TG_SCI.sets; TG.units = TG_SCI.units; TG.lessons = TG_SCI.lessons;
+  }
+  var nav = document.querySelectorAll('.nav-item');
+  if (nav[4]) nav[4].style.display = ar ? 'none' : '';
+  if (ar){
+    var bv = document.getElementById('bookView');
+    if (bv) bv.classList.remove('show');
+  }
+  var eb = document.getElementById('examBody');
+  if (eb) eb.classList.toggle('ar-exam', ar);
+}
+
+/* =========================================================
    Exam banks (Unit One, Unit Two) — instant grading
    ========================================================= */
 var BANKS = [
@@ -3096,7 +3143,7 @@ function bankLoad(k, cb){
   bankLoading[k] = true;
   var s = document.createElement('script');
   s.src = def.file + '?v=' + def.v;
-  s.onload = function(){ bankLoading[k] = false; bankData[k] = window['U' + k.charAt(1)]; cb(bankData[k] ? null : new Error('empty')); };
+  s.onload = function(){ bankLoading[k] = false; bankData[k] = window[def.global || ('U' + k.charAt(1))]; cb(bankData[k] ? null : new Error('empty')); };
   s.onerror = function(){ bankLoading[k] = false; cb(new Error('load')); };
   document.head.appendChild(s);
 }
@@ -3285,6 +3332,8 @@ function gradeOne(idx, retry){
     var st = stOf(curBank, curExam); st.g[idx] = { v: '', src: txt, err: 1 }; stPut(curBank, curExam, st); refreshChip(idx);
   });
 }
+applySubject();
+
 (function bindBanks(){
   var examsBody = document.getElementById('examsBody');
   if (examsBody) examsBody.addEventListener('click', function(e){
