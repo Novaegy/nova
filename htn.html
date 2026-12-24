@@ -907,6 +907,13 @@
     display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.12em;
     text-transform:uppercase;color:#a39a83;}
 
+
+  /* Unit One exam bank */
+  .u1-wrap{direction:ltr;text-align:left}
+  .u1-wrap .q-text{text-align:left}
+  .u1-wrap .q-write{direction:ltr;text-align:left}
+  .u1-wrap .sec-head{margin:16px 0 8px}
+  .u1-fig{display:block;width:100%;max-width:420px;height:auto;margin:4px 0 10px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -2989,6 +2996,215 @@ setScreen = function(index){
     bv.classList.remove('show');
   }
 };
+
+
+/* =========================================================
+   Unit One exam bank (10 exams) — instant grading
+   ========================================================= */
+var U1_KEY = 'htn_u1_v1';
+var U1_JUDGE = 'https://nova-proxy.malek-nova.workers.dev/chat';
+var U1_SYS = 'You are grading one answer in a Science exam for an Egyptian third-preparatory student (Unit One: chemical reactions, combustion and environmental pollution, smoking). Decide only whether the student answer contains the required scientific idea. Accept any correct paraphrase, synonyms, and short or differently worded answers that still state the key idea. Reject answers that are on the same topic but scientifically wrong, that state the opposite, or that miss the key idea. Answer with JSON only: {"verdict":"correct"} or {"verdict":"wrong"}';
+var U1_SEC = {A:'Choose the correct answer:',B:'Say whether the following statements are true or false:',C:'Give reason for:',D:'What happens when:',E:'Give an example of:',F:'What is meant by:',G:'Complete the following:',H:'Chemical equations:'};
+var u1Cur = 0, u1Timers = {}, u1Loading = false;
+
+function u1All(){ try { return JSON.parse(localStorage.getItem(U1_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function u1Store(all){ try { localStorage.setItem(U1_KEY, JSON.stringify(all)); } catch (e) {} }
+function u1St(n){ var all = u1All(); if (!all[n]) all[n] = {a:{}, t:{}, g:{}}; var s = all[n]; s.a = s.a || {}; s.t = s.t || {}; s.g = s.g || {}; return s; }
+function u1Put(n, s){ var all = u1All(); all[n] = s; u1Store(all); }
+function u1Exam(n){ var e = (window.U1 && window.U1.exams) || []; for (var i = 0; i < e.length; i++) if (e[i].n === n) return e[i]; return null; }
+function u1LoadData(cb){
+  if (window.U1) return cb(null);
+  if (u1Loading) { setTimeout(function(){ u1LoadData(cb); }, 150); return; }
+  u1Loading = true;
+  var s = document.createElement('script');
+  s.src = 'u1.js?v=1';
+  s.onload = function(){ u1Loading = false; cb(window.U1 ? null : new Error('empty')); };
+  s.onerror = function(){ u1Loading = false; cb(new Error('load')); };
+  document.head.appendChild(s);
+}
+function u1Score(n){
+  var ex = u1Exam(n); if (!ex) return {ok:0, done:0, total:0};
+  var s = u1St(n), ok = 0, done = 0;
+  for (var i = 0; i < ex.qs.length; i++){
+    var q = ex.qs[i], k = i + 1;
+    if (q.k === 'm'){ if (s.a[k]){ done++; if (s.a[k].ok) ok++; } }
+    else if (s.g[k] && s.g[k].v){ done++; if (s.g[k].v === 'صح') ok++; }
+  }
+  return {ok: ok, done: done, total: ex.qs.length};
+}
+function u1Solved(){
+  var n = 0, e = (window.U1 && window.U1.exams) || [];
+  for (var i = 0; i < e.length; i++){ var sc = u1Score(e[i].n); if (sc.done === sc.total && sc.total) n++; }
+  return n;
+}
+function u1Chip(g){
+  if (!g || !g.v) return '';
+  if (g.v === '...') return '<span class="vchip part">...</span>';
+  return '<span class="vchip ' + (g.v === 'صح' ? 'ok' : 'bad') + '">' + g.v + '</span>';
+}
+function u1CardHTML(ex){
+  var sc = u1Score(ex.n);
+  var meta = ex.qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done;
+  if (sc.done === sc.total && sc.total) meta += ' · خلصته';
+  return '<button class="tg-card" data-u1="' + ex.n + '">' +
+    '<span class="tg-num">' + ex.n + '</span>' +
+    '<span class="tg-body"><span class="tg-name">Exam ' + ex.n + '</span>' +
+    '<span class="tg-meta">' + meta + '</span></span>' +
+    '<span class="tg-chev">&#8250;</span></button>';
+}
+function renderExamsPage(){
+  var box = document.getElementById('examsBody');
+  if (!box) return;
+  box.innerHTML = '<div class="big-stat"><b>' + u1Solved() + '</b><span>exams solved</span></div>' +
+                  '<div id="u1List"><p class="q-note">بيحمّل الامتحانات...</p></div>';
+  u1LoadData(function(err){
+    var list = document.getElementById('u1List');
+    if (!list) return;
+    if (err){ list.innerHTML = '<p class="q-note">مقدرتش أحمّل الامتحانات. اتأكد من النت وجرب تاني.</p>'; return; }
+    var h = '<div class="tg-list">';
+    for (var i = 0; i < window.U1.exams.length; i++) h += u1CardHTML(window.U1.exams[i]);
+    h += '</div>';
+    list.innerHTML = h;
+  });
+}
+function u1QHTML(q, k, s){
+  var h = '<div class="q-card" data-u1q="' + k + '">';
+  h += '<div class="q-top"><span class="q-badge">' + k + '</span>' +
+       '<span class="q-kind">' + (q.k === 'm' ? 'اختيار' : 'مقالي') + '</span>';
+  if (q.k === 'm'){
+    var a = s.a[k];
+    h += '<span class="q-key' + (a ? (a.ok ? ' on ok' : ' on bad') : '') + '">' + (a ? (a.ok ? '&#10003;' : '&#10007;') : '') + '</span>';
+  } else {
+    h += u1Chip(s.g[k]);
+  }
+  h += '</div>';
+  h += '<p class="q-text">' + tgEsc(q.t) + '</p>';
+  if (q.img) h += '<img class="u1-fig" alt="" src="' + q.img + '">';
+  if (q.k === 'm'){
+    var ans = s.a[k];
+    for (var i = 0; i < q.o.length; i++){
+      var cls = 'opt', mk = '';
+      if (ans){
+        cls += ' done';
+        if (i === q.c){ cls += ' right'; mk = '&#10003;'; }
+        else if (i === ans.s){ cls += ' wrong'; mk = '&#10007;'; }
+      }
+      h += '<button class="' + cls + '" data-u1opt="' + k + '" data-i="' + i + '">' +
+           '<span class="ltr">' + tgLetter(i) + '</span>' +
+           '<span class="ot">' + tgEsc(q.o[i]) + '</span>' +
+           '<span class="mk">' + mk + '</span></button>';
+    }
+  } else {
+    h += '<textarea class="q-write" dir="ltr" data-u1txt="' + k + '">' + tgEsc(s.t[k] || '') + '</textarea>';
+  }
+  h += '</div>';
+  return h;
+}
+function u1Render(){
+  var ex = u1Exam(u1Cur); if (!ex) return;
+  var s = u1St(u1Cur), sc = u1Score(u1Cur);
+  var title = document.getElementById('examTitle');
+  if (title) title.textContent = 'Exam Unit One';
+  var h = '<div class="ex-head"><span class="ex-n">' + ex.n + '</span><div>' +
+          '<p class="ex-t">Exam Unit One</p>' +
+          '<p class="ex-s">Exam No. ' + ex.n + ' · ' + ex.qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done + '</p></div></div>';
+  h += '<div class="u1-wrap" dir="ltr">';
+  var sec = '';
+  for (var i = 0; i < ex.qs.length; i++){
+    var q = ex.qs[i];
+    if (q.s !== sec){ sec = q.s; h += '<div class="sec-head"><p class="sec-u">' + U1_SEC[sec] + '</p></div>'; }
+    h += u1QHTML(q, i + 1, s);
+  }
+  h += '</div>';
+  document.getElementById('examBody').innerHTML = h;
+}
+function u1Open(n){
+  u1Cur = n;
+  u1Render();
+  var page = document.getElementById('pageExam');
+  if (page){ page.scrollTop = 0; page.classList.add('open'); }
+}
+function u1ChipRefresh(k){
+  var card = document.querySelector('[data-u1q="' + k + '"]');
+  if (!card) return;
+  var s = u1St(u1Cur), top = card.querySelector('.q-top');
+  var old = top.querySelector('.vchip');
+  if (old) old.parentNode.removeChild(old);
+  top.insertAdjacentHTML('beforeend', u1Chip(s.g[k]));
+}
+function u1Post(sys, usr){
+  var body = { messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], temperature: 0 };
+  return fetch(U1_JUDGE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+}
+function u1Ask(q, txt){
+  var usr = 'Question: ' + q.t + '\nReference answer: ' + q.a + '\nStudent answer: ' + txt;
+  return u1Post(U1_SYS, usr).then(function(d){
+    var raw = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e) { var m = raw.match(/\{[\s\S]*\}/); if (m) { try { o = JSON.parse(m[0]); } catch (e2) {} } }
+    if (!o || !o.verdict) throw new Error('parse');
+    var v = String(o.verdict).toLowerCase();
+    return (v.indexOf('incorrect') >= 0) ? 'غلط' : (v.indexOf('correct') >= 0 ? 'صح' : 'غلط');
+  });
+}
+function u1Grade(k, retry){
+  var ex = u1Exam(u1Cur); if (!ex) return;
+  var q = ex.qs[k - 1]; if (!q || q.k !== 'e') return;
+  var s = u1St(u1Cur), txt = (s.t[k] || '').trim();
+  if (txt.length < 2) return;
+  if (s.g[k] && s.g[k].src === txt && s.g[k].v && s.g[k].v !== '...') return;
+  s.g[k] = { v: '...', src: txt }; u1Put(u1Cur, s); u1ChipRefresh(k);
+  u1Ask(q, txt).then(function(v){
+    var st = u1St(u1Cur); st.g[k] = { v: v, src: txt }; u1Put(u1Cur, st); u1ChipRefresh(k);
+    var head = document.querySelector('#examBody .ex-s');
+    if (head){ var sc = u1Score(u1Cur); head.textContent = 'Exam No. ' + u1Cur + ' · ' + u1Exam(u1Cur).qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done; }
+  }).catch(function(){
+    if (!retry){ setTimeout(function(){ u1Grade(k, 1); }, 1200); return; }
+    var st = u1St(u1Cur); st.g[k] = { v: '', src: txt, err: 1 }; u1Put(u1Cur, st); u1ChipRefresh(k);
+  });
+}
+(function bindU1(){
+  var examsBody = document.getElementById('examsBody');
+  if (examsBody) examsBody.addEventListener('click', function(e){
+    var el = e.target;
+    while (el && el !== document){ if (el.getAttribute && el.getAttribute('data-u1') !== null){ u1Open(parseInt(el.getAttribute('data-u1'), 10)); return; } el = el.parentNode; }
+  });
+  var body = document.getElementById('examBody');
+  if (!body) return;
+  body.addEventListener('click', function(e){
+    var el = e.target;
+    while (el && el !== document){
+      if (el.getAttribute && el.getAttribute('data-u1opt') !== null){
+        var k = parseInt(el.getAttribute('data-u1opt'), 10), i = parseInt(el.getAttribute('data-i'), 10);
+        var ex = u1Exam(u1Cur); if (!ex) return;
+        var q = ex.qs[k - 1]; var s = u1St(u1Cur);
+        if (s.a[k]) return;
+        s.a[k] = { s: i, ok: (i === q.c) }; u1Put(u1Cur, s); u1Render(); return;
+      }
+      el = el.parentNode;
+    }
+  });
+  body.addEventListener('input', function(e){
+    var ta = e.target;
+    if (!ta.getAttribute || ta.getAttribute('data-u1txt') === null) return;
+    var k = parseInt(ta.getAttribute('data-u1txt'), 10);
+    var s = u1St(u1Cur); s.t[k] = ta.value; u1Put(u1Cur, s);
+    clearTimeout(u1Timers[k]);
+    u1Timers[k] = setTimeout(function(){ u1Grade(k, 0); }, 1400);
+  });
+  body.addEventListener('focusout', function(e){
+    var ta = e.target;
+    if (!ta.getAttribute || ta.getAttribute('data-u1txt') === null) return;
+    var k = parseInt(ta.getAttribute('data-u1txt'), 10);
+    clearTimeout(u1Timers[k]);
+    u1Grade(k, 0);
+  });
+  var back = document.getElementById('examBack');
+  if (back) back.addEventListener('click', function(){
+    if (u1Cur){ u1Cur = 0; setTimeout(renderExamsPage, 0); }
+  });
+})();
 
 </script>
 </body>
