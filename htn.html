@@ -1961,13 +1961,13 @@ function cardHTMLk(k, n, nq){
     '<span class="tg-chev">&#8250;</span></button>';
 }
 function prefetchBanks(){
-  var go = function(){
-    for (var i = 0; i < BANKS.length; i++){
-      (function(k){ bankLoad(k, function(){}); })(BANKS[i].k);
-    }
+  var i = 0;
+  var step = function(){
+    if (i >= BANKS.length) return;
+    var k = BANKS[i++].k;
+    bankLoad(k, function(){ setTimeout(step, 300); });
   };
-  if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1500 });
-  else setTimeout(go, 200);
+  setTimeout(step, 900);
 }
 function renderExamsPage(){
   var box = document.getElementById('examsBody');
