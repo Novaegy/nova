@@ -2889,6 +2889,22 @@ function tgClosest(el, attr){
   if (typeof baseRefresh === 'function') {
     window.refreshHome = function(){ baseRefresh(); tgHomeStats(); };
   }
+function gradeFix(idx, retry){
+  var ex = examOf(curBank, curExam); if (!ex) return;
+  var q = ex.qs[idx - 1]; if (!q || q.k !== 't' || q.c !== 1) return;
+  var s = stOf(curBank, curExam), txt = (s.t[idx] || '').trim();
+  if (txt.length < 2) return;
+  if (s.g[idx] && s.g[idx].src === txt && s.g[idx].v && s.g[idx].v !== '...') return;
+  s.g[idx] = { v: '...', src: txt }; stPut(curBank, curExam, s); refreshChip(idx);
+  askJudge({ t: 'Correct this false statement: ' + q.t, a: q.fix }, txt).then(function(v){
+    var st = stOf(curBank, curExam); st.g[idx] = { v: v, src: txt }; stPut(curBank, curExam, st); refreshChip(idx);
+    var head = document.querySelector('#examBody .ex-s');
+    if (head){ var sc = scoreOf(curBank, curExam); head.textContent = examOf(curBank, curExam).qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done; }
+  }).catch(function(){
+    if (!retry){ setTimeout(function(){ gradeFix(idx, 1); }, 1200); return; }
+    var st = stOf(curBank, curExam); st.g[idx] = { v: '', src: txt, err: 1 }; stPut(curBank, curExam, st); refreshChip(idx);
+  });
+}
 })();
 
 </script>
@@ -3004,9 +3020,14 @@ setScreen = function(index){
    ========================================================= */
 var BANKS = [
   { k: 'u1', file: 'u1.js', v: '1', title: 'Unit One', sub: 'Chemical reactions and their environmental effects' },
-  { k: 'u2', file: 'u2.js', v: '1', title: 'Unit Two', sub: 'Electricity and magnetism' }
+  { k: 'u2', file: 'u2.js', v: '1', title: 'Unit Two', sub: 'Electricity and magnetism' },
+  { k: 'u3', file: 'u3.js', v: '1', title: 'Unit Three', sub: 'Heredity and variation of traits',
+    sec: { A: 'Choose the correct answer:', B: 'Complete the following:', C: 'What is meant by:',
+      D: 'Say whether the following statements are true or false, and correct the false ones:',
+      E: 'Give reason for:', F: 'What happens when:', G: 'Give an example of:',
+      H: 'Compare between:', I: 'Study the figure, then answer:' } }
 ];
-var BANK_STATE = { u1: 'htn_u1_v1', u2: 'htn_u2_v1' };
+var BANK_STATE = { u1: 'htn_u1_v1', u2: 'htn_u2_v1', u3: 'htn_u3_v1' };
 var SEC_TITLES = {
   A: 'Choose the correct answer:', B: 'Complete the following:', C: 'Say whether the following statements are true or false:',
   D: 'What is meant by:', E: 'Give reason for:', F: 'What happens when:', G: 'Compare between:',
@@ -3091,11 +3112,12 @@ function renderExamsPage(){
   });
 }
 function qHTML(q, idx, s){
+  var kind = q.k === 'm' ? 'اختيار' : (q.k === 't' ? 'صح/غلط' : 'مقالي');
   var h = '<div class="q-card" data-bq="' + idx + '">';
-  h += '<div class="q-top"><span class="q-badge">' + idx + '</span><span class="q-kind">' + (q.k === 'm' ? 'اختيار' : 'مقالي') + '</span>';
+  h += '<div class="q-top"><span class="q-badge">' + idx + '</span><span class="q-kind">' + kind + '</span>';
   if (q.k === 'm'){
-    var a = s.a[idx];
-    h += '<span class="q-key' + (a ? (a.ok ? ' on ok' : ' on bad') : '') + '">' + (a ? (a.ok ? '&#10003;' : '&#10007;') : '') + '</span>';
+    var a0 = s.a[idx];
+    h += '<span class="q-key' + (a0 ? (a0.ok ? ' on ok' : ' on bad') : '') + '">' + (a0 ? (a0.ok ? '&#10003;' : '&#10007;') : '') + '</span>';
   } else {
     h += chipHTML(s.g[idx]);
   }
@@ -3108,6 +3130,17 @@ function qHTML(q, idx, s){
       var cls = 'opt', mk = '';
       if (ans){ cls += ' done'; if (i === q.c){ cls += ' right'; mk = '&#10003;'; } else if (i === ans.s){ cls += ' wrong'; mk = '&#10007;'; } }
       h += '<button class="' + cls + '" data-bopt="' + idx + '" data-i="' + i + '"><span class="ltr">' + tgLetter(i) + '</span><span class="ot">' + tgEsc(q.o[i]) + '</span><span class="mk">' + mk + '</span></button>';
+    }
+  } else if (q.k === 't'){
+    var at = s.a[idx], tf = ['True', 'False'];
+    for (var j = 0; j < 2; j++){
+      var ct = 'opt', mt = '';
+      if (at){ ct += ' done'; if (j === q.c){ ct += ' right'; mt = '&#10003;'; } else if (j === at.s){ ct += ' wrong'; mt = '&#10007;'; } }
+      h += '<button class="' + ct + '" data-btf="' + idx + '" data-i="' + j + '"><span class="ltr">' + (j === 0 ? 'T' : 'F') + '</span><span class="ot">' + tf[j] + '</span><span class="mk">' + mt + '</span></button>';
+    }
+    if (q.c === 1 && at && at.s === 1){
+      h += '<p class="q-note" style="margin:10px 0 4px">Write the correction:</p>';
+      h += '<textarea class="q-write" dir="ltr" data-bfix="' + idx + '">' + tgEsc(s.t[idx] || '') + '</textarea>';
     }
   } else {
     h += '<textarea class="q-write" dir="ltr" data-btxt="' + idx + '">' + tgEsc(s.t[idx] || '') + '</textarea>';
@@ -3128,7 +3161,7 @@ function renderBankExam(){
   var sec = '';
   for (var i = 0; i < ex.qs.length; i++){
     var q = ex.qs[i];
-    if (q.s !== sec){ sec = q.s; h += '<div class="sec-head"><p class="sec-u">' + SEC_TITLES[sec] + '</p></div>'; }
+    if (q.s !== sec){ sec = q.s; h += '<div class="sec-head"><p class="sec-u">' + ((def && def.sec && def.sec[sec]) || SEC_TITLES[sec]) + '</p></div>'; }
     h += qHTML(q, i + 1, s);
   }
   h += '</div>';
@@ -3204,28 +3237,62 @@ function gradeOne(idx, retry){
         if (s.a[idx]) return;
         s.a[idx] = { s: i, ok: (i === q.c) }; stPut(curBank, curExam, s); renderBankExam(); return;
       }
+      if (el.getAttribute && el.getAttribute('data-btf') !== null){
+        var tidx = parseInt(el.getAttribute('data-btf'), 10), ti = parseInt(el.getAttribute('data-i'), 10);
+        var tex = examOf(curBank, curExam); if (!tex) return;
+        var tq = tex.qs[tidx - 1], ts = stOf(curBank, curExam);
+        if (ts.a[tidx]) return;
+        ts.a[tidx] = { s: ti, ok: (ti === tq.c) };
+        if (ti !== tq.c) ts.g[tidx] = { v: 'غلط' };
+        else if (tq.c === 0) ts.g[tidx] = { v: 'صح' };
+        else ts.g[tidx] = { v: '', src: '' };
+        stPut(curBank, curExam, ts); renderBankExam();
+        if (ti === tq.c && tq.c === 1){
+          var fx = document.querySelector('[data-bfix="' + tidx + '"]');
+          if (fx) fx.focus();
+        }
+        return;
+      }
       el = el.parentNode;
     }
   });
   body.addEventListener('input', function(e){
     var ta = e.target;
-    if (!ta.getAttribute || ta.getAttribute('data-btxt') === null) return;
-    var idx = parseInt(ta.getAttribute('data-btxt'), 10);
+    var isFix = ta.getAttribute && ta.getAttribute('data-bfix') !== null;
+    if (!ta.getAttribute || (ta.getAttribute('data-btxt') === null && !isFix)) return;
+    var idx = parseInt(ta.getAttribute(isFix ? 'data-bfix' : 'data-btxt'), 10);
     var s = stOf(curBank, curExam); s.t[idx] = ta.value; stPut(curBank, curExam, s);
     clearTimeout(gradeTimers[idx]);
-    gradeTimers[idx] = setTimeout(function(){ gradeOne(idx, 0); }, 1400);
+    gradeTimers[idx] = setTimeout(function(){ isFix ? gradeFix(idx, 0) : gradeOne(idx, 0); }, 1400);
   });
   body.addEventListener('focusout', function(e){
     var ta = e.target;
-    if (!ta.getAttribute || ta.getAttribute('data-btxt') === null) return;
-    var idx = parseInt(ta.getAttribute('data-btxt'), 10);
+    var isFix = ta.getAttribute && ta.getAttribute('data-bfix') !== null;
+    if (!ta.getAttribute || (ta.getAttribute('data-btxt') === null && !isFix)) return;
+    var idx = parseInt(ta.getAttribute(isFix ? 'data-bfix' : 'data-btxt'), 10);
     clearTimeout(gradeTimers[idx]);
-    gradeOne(idx, 0);
+    isFix ? gradeFix(idx, 0) : gradeOne(idx, 0);
   });
   var back = document.getElementById('examBack');
   if (back) back.addEventListener('click', function(){
     if (curBank){ curBank = ''; curExam = 0; setTimeout(renderExamsPage, 0); }
   });
+function gradeFix(idx, retry){
+  var ex = examOf(curBank, curExam); if (!ex) return;
+  var q = ex.qs[idx - 1]; if (!q || q.k !== 't' || q.c !== 1) return;
+  var s = stOf(curBank, curExam), txt = (s.t[idx] || '').trim();
+  if (txt.length < 2) return;
+  if (s.g[idx] && s.g[idx].src === txt && s.g[idx].v && s.g[idx].v !== '...') return;
+  s.g[idx] = { v: '...', src: txt }; stPut(curBank, curExam, s); refreshChip(idx);
+  askJudge({ t: 'Correct this false statement: ' + q.t, a: q.fix }, txt).then(function(v){
+    var st = stOf(curBank, curExam); st.g[idx] = { v: v, src: txt }; stPut(curBank, curExam, st); refreshChip(idx);
+    var head = document.querySelector('#examBody .ex-s');
+    if (head){ var sc = scoreOf(curBank, curExam); head.textContent = examOf(curBank, curExam).qs.length + ' سؤال · صح ' + sc.ok + ' من ' + sc.done; }
+  }).catch(function(){
+    if (!retry){ setTimeout(function(){ gradeFix(idx, 1); }, 1200); return; }
+    var st = stOf(curBank, curExam); st.g[idx] = { v: '', src: txt, err: 1 }; stPut(curBank, curExam, st); refreshChip(idx);
+  });
+}
 })();
 
 </script>
