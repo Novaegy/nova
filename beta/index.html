@@ -1603,11 +1603,11 @@ html[data-motion="off"] *::after{
   /* swipe left to close */
   /* ---------- drawer swipe ---------- */
   (function swipe() {
-    var stage = document.getElementById("stage");
-    if (!stage || !drawer) return;
-    stage.style.touchAction = "pan-y";
+    var app = document.querySelector(".app");
+    if (!app || !drawer) return;
+    app.style.touchAction = "pan-y";
     drawer.style.touchAction = "pan-y";
-    var tracking = false, pointerId = null, startX = 0, startY = 0, mode = "";
+    var tracking = false, pointerId = null, startX = 0, startY = 0, mode = "", suppressClick = false;
 
     function clear() {
       tracking = false;
@@ -1615,19 +1615,23 @@ html[data-motion="off"] *::after{
       mode = "";
     }
 
+    document.addEventListener("click", function (e) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+
     document.addEventListener("pointerdown", function (e) {
       if (!e.isPrimary || e.button !== 0) return;
       var target = e.target;
       if (target && target.nodeType !== 1) target = target.parentElement;
       if (!target) return;
+      if (!app.contains(target)) return;
+      if (target.closest(".panel,.nova-voice-screen")) return;
       if (isOpen) {
-        if (!drawer.contains(target)) return;
         mode = "close-candidate";
       } else {
-        if (!stage.contains(target)) return;
-        if (target.closest("button,input,textarea,select,a,[contenteditable],.panel,.nova-voice-screen")) return;
-        var active = document.activeElement;
-        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) return;
         mode = "open-candidate";
       }
       tracking = true;
@@ -1645,13 +1649,15 @@ html[data-motion="off"] *::after{
         if (Math.abs(dy) >= Math.abs(dx)) { clear(); return; }
         if (mode === "open-candidate") {
           if (dx <= 0) { if (dx < -24) clear(); return; }
-          if (dx < 24) return;
+          if (dx < 8) return;
           mode = "opening";
           drawer.style.transition = "none";
+          var active = document.activeElement;
+          if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) active.blur();
           openDrawer();
         } else {
           if (dx >= 0) { if (dx > 24) clear(); return; }
-          if (dx > -24) return;
+          if (dx > -8) return;
           mode = "closing";
           drawer.style.transition = "none";
         }
@@ -1670,6 +1676,8 @@ html[data-motion="off"] *::after{
       var finishedMode = mode;
       clear();
       if (finishedMode !== "opening" && finishedMode !== "closing") return;
+      suppressClick = true;
+      setTimeout(function () { suppressClick = false; }, 0);
       drawer.style.transition = "";
       drawer.style.transform = "";
       if (finishedMode === "opening") {
