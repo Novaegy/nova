@@ -3139,7 +3139,7 @@ function qHTML(q, idx, s){
       h += '<button class="' + ct + '" data-btf="' + idx + '" data-i="' + j + '"><span class="ltr">' + (j === 0 ? 'T' : 'F') + '</span><span class="ot">' + tf[j] + '</span><span class="mk">' + mt + '</span></button>';
     }
     if (q.c === 1 && at && at.s === 1){
-      h += '<p class="q-note" dir="ltr" style="margin:10px 0 4px;text-align:left">Write the correction:</p>';
+      h += '<p class="q-note" dir="ltr" style="margin:10px 0 4px;text-align:left;direction:ltr;unicode-bidi:isolate">Write the correction:</p>';
       h += '<textarea class="q-write" dir="ltr" data-bfix="' + idx + '">' + tgEsc(s.t[idx] || '') + '</textarea>';
     }
   } else {
