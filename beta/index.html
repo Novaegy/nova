@@ -6168,84 +6168,49 @@ if ('serviceWorker' in navigator) {
   // Chat menu actions: swipe a message left to reveal its send time.
   function addTime(row, ts) {
     if (!row || row.querySelector(".nova-msg-time")) return;
-    var time=document.createElement("time");
-    time.className="nova-msg-time";
-    time.textContent=new Date(ts||Date.now()).toLocaleTimeString(lang()==="ar"?"ar-EG":undefined,{hour:"2-digit",minute:"2-digit"});
+    var time = document.createElement("time");
+    time.className = "nova-msg-time";
+    var stamp = new Date(ts || Date.now());
+    time.textContent = String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0");
     row.appendChild(time);
-    var bubble=row.querySelector(".bubble");
-    if(!bubble)return;
-    var initialRowRect=row.getBoundingClientRect();
-    var initialBubbleRect=bubble.getBoundingClientRect();
-    var initialAnchor=row.classList.contains("nova")?row.querySelector(".ava"):null;
-    var initialAnchorRect=initialAnchor?initialAnchor.getBoundingClientRect():initialBubbleRect;
-    var initialTimeWidth=time.getBoundingClientRect().width||44;
-    time.style.left=(initialAnchorRect.left-initialRowRect.left-initialTimeWidth-8)+"px";
-    time.style.right="auto";
-    var sx=0,sy=0,dx=0,drag=false,wasOpen=false,baseShift=0;
-    function closeTime(){
-      row.style.transform="";
-      row.removeAttribute("data-time-open");
-      row.removeAttribute("data-time-shift");
-      time.style.opacity="0";
+    var bubble = row.querySelector(".bubble");
+    if (!bubble) return;
+    bubble.style.touchAction = "pan-y";
+    var pointerId = null, startX = 0, startY = 0, shift = 0;
+    function placeTime() {
+      var rowRect = row.getBoundingClientRect();
+      var bubbleRect = bubble.getBoundingClientRect();
+      time.style.left = (bubbleRect.right - rowRect.left + 8) + "px";
+      time.style.right = "auto";
     }
-    function openTime(distance){
-      row.style.transform="";
-      var rowRect=row.getBoundingClientRect();
-      var bubbleRect=bubble.getBoundingClientRect();
-      var anchor=row.classList.contains("nova")?row.querySelector(".ava"):null;
-      var anchorRect=anchor?anchor.getBoundingClientRect():bubbleRect;
-      var width=time.getBoundingClientRect().width||44;
-      var shift=Math.max(-58,Math.min(0,distance));
-      var minShift=8-anchorRect.left;
-      if(shift<minShift)shift=minShift;
-      var left=anchorRect.left+shift-width-8;
-      if(left<8)shift+=8-left;
-      var maxShift=(window.innerWidth||document.documentElement.clientWidth)-8-bubbleRect.right;
-      if(shift>maxShift)shift=maxShift;
-      var screenWidth=window.innerWidth||document.documentElement.clientWidth;
-      var finalLeft=Math.max(8,Math.min(screenWidth-8-width,anchorRect.left+shift-width-8));
-      var localLeft=finalLeft-(rowRect.left+shift);
-      row.style.transform="translateX("+shift+"px)";
-      row.setAttribute("data-time-open","1");
-      row.setAttribute("data-time-shift",String(shift));
-      time.style.left=localLeft+"px";
-      time.style.right="auto";
-      time.style.opacity="1";
+    function resetSwipe() {
+      pointerId = null;
+      shift = 0;
+      bubble.style.transform = "";
+      time.style.opacity = "0";
     }
-    row.addEventListener("touchstart",function(e){
-      if(!e.touches||!e.touches[0])return;
-      sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;drag=false;
-      wasOpen=row.getAttribute("data-time-open")==="1";
-      baseShift=parseFloat(row.getAttribute("data-time-shift")||"0")||0;
-    },{passive:true});
-    row.addEventListener("touchmove",function(e){
-      if(!e.touches||!e.touches[0])return;
-      var x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
-      if(Math.abs(x)<Math.abs(y)||x>0)return;
-      if(Math.abs(x)<8)return;
-      drag=true;dx=x;e.preventDefault();
-      if(wasOpen){
-        var next=Math.max(-64,Math.min(64,baseShift+x));
-        row.style.transform="translateX("+next+"px)";
-        time.style.opacity=String(Math.max(.15,1-Math.abs(x)/80));
-      }else{
-        row.style.transform="translateX("+Math.max(-58,x)+"px)";
-        time.style.opacity=String(Math.min(1,Math.abs(x)/36));
-      }
-    },{passive:false});
-    function finishSwipe(){
-      if(!drag)return;
-      if(wasOpen){
-        if(Math.abs(dx)>34)closeTime();
-        else{row.style.transform="translateX("+baseShift+"px)";time.style.opacity="1";}
-      }else if(dx< -34){
-        openTime(dx);
-      }else{
-        closeTime();
-      }
-    }
-    row.addEventListener("touchend",finishSwipe,{passive:true});
-    row.addEventListener("touchcancel",finishSwipe,{passive:true});
+    placeTime();
+    bubble.addEventListener("pointerdown", function (e) {
+      if (pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      shift = 0;
+      try { bubble.setPointerCapture(pointerId); } catch (e) {}
+    });
+    bubble.addEventListener("pointermove", function (e) {
+      if (pointerId === null || e.pointerId !== pointerId) return;
+      var dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+      e.preventDefault();
+      shift = dx < 0 ? Math.max(-64, dx) : 0;
+      bubble.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
+      placeTime();
+      time.style.opacity = String(Math.min(1, Math.max(0, (-shift - 8) / 24)));
+    }, { passive: false });
+    bubble.addEventListener("pointerup", resetSwipe);
+    bubble.addEventListener("pointercancel", resetSwipe);
+    bubble.addEventListener("lostpointercapture", resetSwipe);
   }
   function decorateBubbles() {
     var host=document.getElementById("messages"); if(!host)return;
