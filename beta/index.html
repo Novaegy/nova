@@ -6202,7 +6202,7 @@ if ('serviceWorker' in navigator) {
       if (avatar) {
         var avatarRect = avatar.getBoundingClientRect();
         var bubbleRect = bubble.getBoundingClientRect();
-        maxShift = Math.min(maxShift, Math.max(0, bubbleRect.left - avatarRect.right + 16));
+        maxShift = Math.min(maxShift, Math.max(0, bubbleRect.left - avatarRect.right + 8));
       }
       try { bubble.setPointerCapture(pointerId); } catch (e) {}
     });
