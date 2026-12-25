@@ -4491,50 +4491,13 @@ html[data-motion="off"] *::after{
 </script>
 <script>
 /* ============================================================
-   keys-loader.js — المفتاح بيتحمّل من الشبكة، ومفيش نسخة قديمة تتستخدم
-   ============================================================ */
-(function () {
-  "use strict";
-
-  /* بيعيد تحميل keys.js بنسخة جديدة (cache buster) وبيرجع true لو المفتاح وصل */
-  window.__novaLoadKeys = function (tag) {
-    return new Promise(function (resolve) {
-      var s = document.createElement("script");
-      s.src = "keys.js?t=" + encodeURIComponent(tag || String(Date.now()));
-      s.async = true;
-      s.onload = function () { resolve(true); };
-      s.onerror = function () { resolve(false); };
-      document.head.appendChild(s);
-    });
-  };
-
-  /* المفتاح اللي في الصفحة ممكن يكون قديم أو فاضي: نجيب نسخة جديدة قبل أي رسالة */
-  window.__novaFreshKey = function () {
-    var now = function () {
-      return (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
-    };
-    if (now()) { return Promise.resolve(now()); }
-    return window.__novaLoadKeys("boot-" + Date.now())
-      .then(function () { return now(); })
-      .catch(function () { return now(); });
-  };
-})();
-</script>
-<script src="keys.js"></script>
-<script>
-/* ============================================================
    brain.js — Nova Brain (Groq)
    ============================================================ */
 (function () {
   "use strict";
 
-  /* المفتاح جاي من keys.js، وبيتقرا وقت الحاجة عشان مفيش نسخة قديمة تتحسب */
-  function KEY() {
-    return (typeof window.NOVA_GROQ_KEY === "string") ? window.NOVA_GROQ_KEY.trim() : "";
-  }
-  function SKEY() {
-    return (typeof window.NOVA_SERPER_KEY === "string") ? window.NOVA_SERPER_KEY.trim() : "";
-  }
+  /* No API credentials are stored in the client. Search remains disabled without a server route. */
+  function SKEY() { return ""; }
   var MODEL = "openai/gpt-oss-120b";
   /* الرد بقى بييجي من سيرفرنا (Cloudflare Worker) والمفتاح محفوظ هناك، مش في الصفحة */
   var API   = "https://nova-proxy.malek-nova.workers.dev/chat";
@@ -5199,9 +5162,7 @@ html[data-motion="off"] *::after{
     model: MODEL,
     ready: function () { return true; },
     history: function () { return history.slice(); },
-    refreshKey: function () {
-      return (typeof window.__novaFreshKey === "function") ? window.__novaFreshKey() : Promise.resolve(KEY());
-    }
+    refreshKey: function () { return Promise.resolve(""); }
   };
 })();
 </script>

@@ -1,5 +1,4 @@
-/* Nova service worker — network-first, cache only as an offline fallback.
-   keys.js is never cached and always comes from the network. */
+/* Nova service worker — network-first, cache only as an offline fallback. */
 const CACHE = 'nova-shell-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
@@ -25,19 +24,6 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* API calls go straight to the network */
-
-  /* المفتاح: من الشبكة بس، عمره ما يتكاش ولا يتقرا من نسخة قديمة */
-  if (url.pathname.endsWith('/keys.js')) {
-    e.respondWith(
-      fresh(req).catch(() =>
-        new Response('window.NOVA_GROQ_KEY = "";\n', {
-          status: 200,
-          headers: { 'Content-Type': 'application/javascript' }
-        })
-      )
-    );
-    return;
-  }
 
   /* الصفحة نفسها: من الشبكة من غير كاش */
   if (req.mode === 'navigate') {
