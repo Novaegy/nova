@@ -6176,7 +6176,7 @@ if ('serviceWorker' in navigator) {
     var bubble = row.querySelector(".bubble");
     if (!bubble) return;
     bubble.style.touchAction = "pan-y";
-    var pointerId = null, startX = 0, startY = 0, shift = 0;
+    var pointerId = null, startX = 0, startY = 0, shift = 0, maxShift = 64;
     function placeTime() {
       var rowRect = row.getBoundingClientRect();
       var bubbleRect = bubble.getBoundingClientRect();
@@ -6186,6 +6186,7 @@ if ('serviceWorker' in navigator) {
     function resetSwipe() {
       pointerId = null;
       shift = 0;
+      row.style.transform = "";
       bubble.style.transform = "";
       time.style.opacity = "0";
     }
@@ -6196,6 +6197,9 @@ if ('serviceWorker' in navigator) {
       startX = e.clientX;
       startY = e.clientY;
       shift = 0;
+      maxShift = 64;
+      var avatar = row.classList.contains("nova") ? row.querySelector(".ava") : null;
+      if (avatar) maxShift = Math.min(maxShift, Math.max(0, avatar.getBoundingClientRect().left));
       try { bubble.setPointerCapture(pointerId); } catch (e) {}
     });
     bubble.addEventListener("pointermove", function (e) {
@@ -6203,10 +6207,16 @@ if ('serviceWorker' in navigator) {
       var dx = e.clientX - startX, dy = e.clientY - startY;
       if (Math.abs(dx) <= Math.abs(dy)) return;
       e.preventDefault();
-      shift = dx < 0 ? Math.max(-64, dx) : 0;
-      bubble.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
+      shift = dx < 0 ? Math.max(-maxShift, dx) : 0;
+      if (row.classList.contains("nova")) {
+        row.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
+        bubble.style.transform = "";
+      } else {
+        row.style.transform = "";
+        bubble.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
+      }
       placeTime();
-      time.style.opacity = String(Math.min(1, Math.max(0, (-shift - 8) / 24)));
+      time.style.opacity = String(Math.min(1, Math.max(0, -shift / 16)));
     }, { passive: false });
     bubble.addEventListener("pointerup", resetSwipe);
     bubble.addEventListener("pointercancel", resetSwipe);
