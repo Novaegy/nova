@@ -5517,7 +5517,7 @@ html[data-motion="off"] *::after{
     var orig = A.appendBubble;
     A.appendBubble = function (host, who, text) {
       var row = orig.apply(this, arguments);
-      if (who !== "me" && text) {
+      if (who !== "me" && text && voiceChatOpen) {
         if (speakOn) { playSpeech(text, currentLanguage(), true); }
         else { voiceChatWaiting = false; startListening(); }
       }
@@ -6170,8 +6170,7 @@ if ('serviceWorker' in navigator) {
     if (!row || row.querySelector(".nova-msg-time")) return;
     var time = document.createElement("time");
     time.className = "nova-msg-time";
-    var stamp = new Date(ts || Date.now());
-    time.textContent = String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0");
+    time.textContent = new Date(ts || Date.now()).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", hour12: true });
     row.appendChild(time);
     var bubble = row.querySelector(".bubble");
     if (!bubble) return;
