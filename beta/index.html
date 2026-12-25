@@ -6191,6 +6191,12 @@ if ('serviceWorker' in navigator) {
       time.style.opacity = "0";
     }
     placeTime();
+    if (window.ResizeObserver) {
+      var positionObserver = new ResizeObserver(placeTime);
+      positionObserver.observe(row);
+      positionObserver.observe(bubble);
+      time._novaPositionObserver = positionObserver;
+    }
     bubble.addEventListener("pointerdown", function (e) {
       if (pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
       pointerId = e.pointerId;
