@@ -6175,6 +6175,7 @@ if ('serviceWorker' in navigator) {
     row.appendChild(time);
     var bubble = row.querySelector(".bubble");
     if (!bubble) return;
+    var avatar = row.querySelector(".ava");
     bubble.style.touchAction = "pan-y";
     var pointerId = null, startX = 0, startY = 0, shift = 0, maxShift = 64;
     function placeTime() {
@@ -6186,8 +6187,8 @@ if ('serviceWorker' in navigator) {
     function resetSwipe() {
       pointerId = null;
       shift = 0;
-      row.style.transform = "";
       bubble.style.transform = "";
+      if (avatar) { avatar.style.position = ""; avatar.style.zIndex = ""; }
       time.style.opacity = "0";
     }
     placeTime();
@@ -6198,8 +6199,11 @@ if ('serviceWorker' in navigator) {
       startY = e.clientY;
       shift = 0;
       maxShift = 64;
-      var avatar = row.classList.contains("nova") ? row.querySelector(".ava") : null;
-      if (avatar) maxShift = Math.min(maxShift, Math.max(0, avatar.getBoundingClientRect().left));
+      if (avatar) {
+        var avatarRect = avatar.getBoundingClientRect();
+        var bubbleRect = bubble.getBoundingClientRect();
+        maxShift = Math.min(maxShift, Math.max(0, bubbleRect.left - avatarRect.right + 16));
+      }
       try { bubble.setPointerCapture(pointerId); } catch (e) {}
     });
     bubble.addEventListener("pointermove", function (e) {
@@ -6208,13 +6212,9 @@ if ('serviceWorker' in navigator) {
       if (Math.abs(dx) <= Math.abs(dy)) return;
       e.preventDefault();
       shift = dx < 0 ? Math.max(-maxShift, dx) : 0;
-      if (row.classList.contains("nova")) {
-        row.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
-        bubble.style.transform = "";
-      } else {
-        row.style.transform = "";
-        bubble.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
-      }
+      bubble.style.transform = shift < 0 ? "translateX(" + shift + "px)" : "";
+      if (avatar && shift < 0) { avatar.style.position = "relative"; avatar.style.zIndex = "2"; }
+      else if (avatar) { avatar.style.position = ""; avatar.style.zIndex = ""; }
       placeTime();
       time.style.opacity = String(Math.min(1, Math.max(0, -shift / 16)));
     }, { passive: false });
