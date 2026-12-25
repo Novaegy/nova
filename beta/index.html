@@ -1610,6 +1610,11 @@ html[data-motion="off"] *::after{
     var tracking = false, pointerId = null, startX = 0, startY = 0, mode = "", suppressClick = false;
     var touchTracking = false, touchId = null, touchStartX = 0, touchStartY = 0, touchLastX = 0, touchMode = "";
 
+    function inDrawerHalf(x) {
+      var r = app.getBoundingClientRect();
+      return x < r.left + r.width / 2;
+    }
+
     function clear() {
       tracking = false;
       pointerId = null;
@@ -1628,6 +1633,7 @@ html[data-motion="off"] *::after{
       if (target && target.nodeType !== 1) target = target.parentElement;
       if (!target || !app.contains(target) || target.closest(".panel,.nova-voice-screen")) { clearTouch(); return; }
       var touch = e.touches[0];
+      if (!inDrawerHalf(touch.clientX)) { clearTouch(); return; }
       touchTracking = true;
       touchId = touch.identifier;
       touchStartX = touch.clientX;
@@ -1713,6 +1719,7 @@ html[data-motion="off"] *::after{
       if (!target) return;
       if (!app.contains(target)) return;
       if (target.closest(".panel,.nova-voice-screen")) return;
+      if (!inDrawerHalf(e.clientX)) return;
       if (isOpen) {
         mode = "close-candidate";
       } else {
@@ -6165,7 +6172,7 @@ if ('serviceWorker' in navigator) {
     e.preventDefault();e.stopImmediatePropagation();openChat(btn.dataset.chatId);
   }, true);
 
-  // Chat menu actions: swipe a message left to reveal its send time.
+  // A right-half horizontal drag reveals the nearest message time; only its bubble moves.
   function addTime(row, ts) {
     if (!row || row.querySelector(".nova-msg-time")) return;
     var time = document.createElement("time");
@@ -6183,7 +6190,9 @@ if ('serviceWorker' in navigator) {
       time.style.left = (bubbleRect.right - rowRect.left + 16) + "px";
       time.style.right = "auto";
     }
-    function resetSwipe() {
+    row.__novaPlaceTime = placeTime;
+    function resetSwipe(e) {
+      if (e && e.pointerType === "touch") return;
       pointerId = null;
       shift = 0;
       bubble.style.transform = "";
@@ -6197,8 +6206,9 @@ if ('serviceWorker' in navigator) {
       positionObserver.observe(bubble);
       time._novaPositionObserver = positionObserver;
     }
-    bubble.addEventListener("pointerdown", function (e) {
-      if (pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+    function startSwipe(e) {
+      if (e.pointerType === "touch" || pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (e.clientX < window.innerWidth / 2) return;
       pointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
@@ -6210,7 +6220,9 @@ if ('serviceWorker' in navigator) {
         maxShift = Math.min(maxShift, Math.max(0, bubbleRect.left - avatarRect.right + 8));
       }
       try { bubble.setPointerCapture(pointerId); } catch (e) {}
-    });
+    }
+    row.__novaStartSwipe = startSwipe;
+    bubble.addEventListener("pointerdown", startSwipe);
     bubble.addEventListener("pointermove", function (e) {
       if (pointerId === null || e.pointerId !== pointerId) return;
       var dx = e.clientX - startX, dy = e.clientY - startY;
@@ -6237,10 +6249,79 @@ if ('serviceWorker' in navigator) {
     var appendOrig=window.NovaAnim.appendBubble;
     window.NovaAnim.appendBubble=function(){var row=appendOrig.apply(this,arguments);var c=window.NovaChats&&window.NovaChats.current?window.NovaChats.current():null;var msg=c&&c.msgs&&c.msgs[c.msgs.length-1];addTime(row,msg&&msg.ts);return row;};
   }
-  var messageHost=document.getElementById("messages"); if(messageHost)new MutationObserver(decorateBubbles).observe(messageHost,{childList:true});
+  var messageHost=document.getElementById("messages");
+  if(messageHost){
+    new MutationObserver(decorateBubbles).observe(messageHost,{childList:true});
+    var swipeStage=document.getElementById("stage");
+    if(swipeStage&&!swipeStage.__novaSwipeRouter){
+      swipeStage.__novaSwipeRouter=true;
+      function nearestRow(y,target){
+        var row=target&&target.closest(".row");
+        if(row&&messageHost.contains(row))return row;
+        var rows=messageHost.querySelectorAll(":scope > .row"),nearest=null,best=Infinity;
+        rows.forEach(function(r){
+          var b=r.querySelector(".bubble"),rect=b&&b.getBoundingClientRect();
+          if(!rect)return;
+          var distance=y<rect.top?rect.top-y:y>rect.bottom?y-rect.bottom:0;
+          if(distance<best){best=distance;nearest=r;}
+        });
+        return best<=64?nearest:null;
+      }
+      swipeStage.addEventListener("pointerdown",function(e){
+        if(e.clientX<window.innerWidth/2)return;
+        var target=e.target;
+        if(target&&target.nodeType!==1)target=target.parentElement;
+        if(!target||target.closest(".bubble,button,input,textarea,select,.panel,.nova-voice-screen"))return;
+        var row=nearestRow(e.clientY,target);
+        if(row&&row.__novaStartSwipe)row.__novaStartSwipe(e);
+      },true);
+      var touchSwipe=null;
+      function finishTouchSwipe(){
+        if(!touchSwipe)return;
+        touchSwipe.bubble.style.transform="";
+        if(touchSwipe.avatar){touchSwipe.avatar.style.position="";touchSwipe.avatar.style.zIndex="";}
+        touchSwipe.time.style.opacity="0";
+        if(touchSwipe.row.__novaPlaceTime)touchSwipe.row.__novaPlaceTime();
+        touchSwipe=null;
+      }
+      swipeStage.addEventListener("touchstart",function(e){
+        if(touchSwipe)finishTouchSwipe();
+        if(!e.touches||e.touches.length!==1||e.touches[0].clientX<window.innerWidth/2)return;
+        var target=e.target;
+        if(target&&target.nodeType!==1)target=target.parentElement;
+        if(!target||target.closest("button,input,textarea,select,.panel,.nova-voice-screen"))return;
+        var row=nearestRow(e.touches[0].clientY,target),bubble=row&&row.querySelector(".bubble"),time=row&&row.querySelector(".nova-msg-time");
+        if(!row||!bubble||!time)return;
+        var avatar=row.querySelector(".ava"),maxShift=64;
+        if(avatar){var avatarRect=avatar.getBoundingClientRect(),bubbleRect=bubble.getBoundingClientRect();maxShift=Math.min(maxShift,Math.max(0,bubbleRect.left-avatarRect.right+8));}
+        touchSwipe={id:e.touches[0].identifier,row:row,bubble:bubble,time:time,avatar:avatar,startX:e.touches[0].clientX,startY:e.touches[0].clientY,maxShift:maxShift,axis:""};
+      },{passive:true});
+      swipeStage.addEventListener("touchmove",function(e){
+        if(!touchSwipe||!e.touches||e.touches.length!==1){finishTouchSwipe();return;}
+        var touch=null;
+        for(var i=0;i<e.touches.length;i++)if(e.touches[i].identifier===touchSwipe.id){touch=e.touches[i];break;}
+        if(!touch)return;
+        var dx=touch.clientX-touchSwipe.startX,dy=touch.clientY-touchSwipe.startY;
+        if(!touchSwipe.axis){
+          if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+          if(Math.abs(dy)>=Math.abs(dx)){finishTouchSwipe();return;}
+          touchSwipe.axis="x";
+        }
+        if(e.cancelable)e.preventDefault();
+        var shift=dx<0?Math.max(-touchSwipe.maxShift,dx):0;
+        touchSwipe.bubble.style.transform=shift<0?"translateX("+shift+"px)":"";
+        if(touchSwipe.avatar&&shift<0){touchSwipe.avatar.style.position="relative";touchSwipe.avatar.style.zIndex="2";}
+        else if(touchSwipe.avatar){touchSwipe.avatar.style.position="";touchSwipe.avatar.style.zIndex="";}
+        if(touchSwipe.row.__novaPlaceTime)touchSwipe.row.__novaPlaceTime();
+        touchSwipe.time.style.opacity=String(Math.min(1,Math.max(0,-shift/16)));
+      },{passive:false});
+      swipeStage.addEventListener("touchend",finishTouchSwipe,{passive:true});
+      swipeStage.addEventListener("touchcancel",finishTouchSwipe,{passive:true});
+    }
+  }
   decorateBubbles();
 
-  // Main-chat gestures: left reveals time, right opens the drawer, up creates a chat, down starts a temporary chat.
+  // Gesture zones: left half opens/closes the drawer; right half reveals message time; vertical pulls still create/exit temporary chats.
   var stage=document.getElementById("stage"), gestureCircle=document.createElement("div"), gestureCaption=document.createElement("div");
   gestureCircle.className="nova-gesture-circle";gestureCircle.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   gestureCaption.className="nova-gesture-caption";document.body.appendChild(gestureCircle);document.body.appendChild(gestureCaption);
