@@ -6170,7 +6170,7 @@ if ('serviceWorker' in navigator) {
     if (!row || row.querySelector(".nova-msg-time")) return;
     var time = document.createElement("time");
     time.className = "nova-msg-time";
-    time.textContent = new Date(ts || Date.now()).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", hour12: true });
+    time.textContent = new Date(ts || Date.now()).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
     row.appendChild(time);
     var bubble = row.querySelector(".bubble");
     if (!bubble) return;
