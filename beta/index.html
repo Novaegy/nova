@@ -5511,33 +5511,6 @@ html[data-motion="off"] *::after{
     playChunk(0);
   }
 
-  function addSpeakerButton(row, text) {
-    if (!row || !text || row.querySelector(".nova-tts-button")) { return; }
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "nova-tts-button";
-    button.setAttribute("aria-label", T("تشغيل الرد بالصوت", "Play response aloud"));
-    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-    button.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      playSpeech(text, currentLanguage(), false);
-    });
-    row.appendChild(button);
-  }
-
-  function decorateExistingBubbles() {
-    var host = document.getElementById("messages");
-    var chat = window.NovaChats && window.NovaChats.current ? window.NovaChats.current() : null;
-    if (!host || !chat || !Array.isArray(chat.msgs)) { return; }
-    var rows = host.querySelectorAll(":scope > .row");
-    var length = Math.min(rows.length, chat.msgs.length);
-    for (var i = 0; i < length; i++) {
-      var message = chat.msgs[i];
-      if (message && message.who !== "me") { addSpeakerButton(rows[i], message.text); }
-    }
-  }
-
   function hookBubbles() {
     var A = window.NovaAnim;
     if (!A || !A.appendBubble || A.__a11y) { return; }
@@ -5545,7 +5518,6 @@ html[data-motion="off"] *::after{
     A.appendBubble = function (host, who, text) {
       var row = orig.apply(this, arguments);
       if (who !== "me" && text) {
-        addSpeakerButton(row, text);
         if (speakOn) { playSpeech(text, currentLanguage(), true); }
         else { voiceChatWaiting = false; startListening(); }
       }
@@ -5559,9 +5531,6 @@ html[data-motion="off"] *::after{
     var style = document.createElement("style");
     style.textContent = `
       body.nova-voice-open{overflow:hidden!important}
-      .nova-tts-button{flex:0 0 30px;width:30px;height:30px;margin:0 0 2px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--nova-fg,#eee);background:rgba(255,255,255,.075);opacity:.72;transition:transform .15s ease,opacity .15s ease,background .15s ease}
-      .nova-tts-button:active{transform:scale(.9);opacity:1;background:rgba(255,255,255,.16)}
-      .nova-tts-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
       .nova-voice-screen{position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,rgba(var(--accent-rgb),.12),transparent 52%),#08080b;opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.025);transition:opacity .28s ease,visibility .28s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
       .nova-voice-screen.on{opacity:1;visibility:visible;pointer-events:auto;transform:scale(1)}
       .nova-voice-close{position:absolute;top:calc(18px + env(safe-area-inset-top));right:18px;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:50%;display:grid;place-items:center;color:#f5f5f7;background:rgba(255,255,255,.07);z-index:2}
@@ -5888,7 +5857,6 @@ html[data-motion="off"] *::after{
     }
     setupVoiceUI();
     hookBubbles();
-    decorateExistingBubbles();
     try { if (synth) { synth.getVoices(); } } catch (e) {}
   }
 
