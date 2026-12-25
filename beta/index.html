@@ -5915,11 +5915,11 @@ if ('serviceWorker' in navigator) {
   .nova-sheet-input{width:100%;box-sizing:border-box;background:#09090b;border:1px solid rgba(255,255,255,.14);border-radius:13px;color:#fff;padding:13px 14px;font:inherit;margin:6px 0}
   .nova-sheet-note{color:#a7a7ae;font-size:13px;line-height:1.55;margin:8px 3px 12px}
   .nova-sheet-row{display:flex;gap:9px;margin-top:10px}.nova-sheet-row>*{flex:1}
-  .nova-msg-time{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:11px;color:#aaa;opacity:0;white-space:nowrap;pointer-events:none;transition:opacity .12s}
+  .nova-msg-time{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:11px;color:#aaa;opacity:0;white-space:nowrap;pointer-events:none;transition:opacity .12s;direction:ltr;unicode-bidi:isolate;text-align:left}
   #messages .row{position:relative;will-change:transform}
   #messages .bubble{will-change:transform;transition:transform .08s linear}
-  #messages .row.me .nova-msg-time{left:auto;right:calc(100% + 8px)}
-  #messages .row.nova .nova-msg-time{left:calc(100% + 8px);right:auto}
+  #messages .row.me .nova-msg-time{left:calc(100% + 16px);right:auto}
+  #messages .row.nova .nova-msg-time{left:calc(100% + 16px);right:auto}
   .nova-temp-banner{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);max-width:90%;padding:9px 14px;border:1px solid rgba(var(--accent-rgb),.28);border-radius:16px;background:rgba(14,14,18,.88);color:#eee;font-size:13px;text-align:center;backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
   .nova-temp-banner.on{opacity:1}
   .nova-gesture-circle{position:fixed;z-index:10030;left:50%;bottom:96px;transform:translateX(-50%) translateY(40px);width:54px;height:54px;border:2px solid rgba(var(--accent-rgb),.55);border-radius:50%;display:grid;place-items:center;background:rgba(10,10,14,.8);overflow:hidden;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
@@ -6180,7 +6180,7 @@ if ('serviceWorker' in navigator) {
     function placeTime() {
       var rowRect = row.getBoundingClientRect();
       var bubbleRect = bubble.getBoundingClientRect();
-      time.style.left = (bubbleRect.right - rowRect.left + 8) + "px";
+      time.style.left = (bubbleRect.right - rowRect.left + 16) + "px";
       time.style.right = "auto";
     }
     function resetSwipe() {
