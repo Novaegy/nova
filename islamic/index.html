@@ -3,17 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B4477">
+<meta name="theme-color" content="#DCEBF7">
 <title>إسلامي</title>
 <style>
   :root{
-    --blue:#0E5289;
-    --blue-2:#1768A4;
-    --sky:#2E8AC9;
-    --ink:#0A3D6B;
-    --milk:#FBFDFF;
-    --line:#CFE4F6;
-    --soft:#BBD7EE;
+    --blue:#8FBBD9;
+    --blue-2:#C4DDF0;
+    --sky:#E4F1FB;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -22,36 +18,39 @@
     position:relative;
     overflow:hidden;
     background:
-      radial-gradient(130% 62% at 50% -6%, #2E8AC9 0%, rgba(46,138,201,0) 62%),
-      linear-gradient(180deg, #0A3D6B 0%, var(--blue) 52%, var(--blue-2) 100%);
-    display:flex;
-    flex-direction:column;
-    align-items:center;
+      radial-gradient(130% 62% at 50% -6%, #F2FAFF 0%, rgba(242,250,255,0) 62%),
+      linear-gradient(180deg, #E4F1FB 0%, #D3E7F7 55%, #C4DDF0 100%);
     -webkit-tap-highlight-color:transparent;
   }
 
-  /* ===== ornament layer ===== */
+  /* ornament layer */
   .pattern{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .vignette{
     position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(130% 85% at 50% 26%, rgba(8,47,85,0) 50%, rgba(8,47,85,.3) 100%);
+    background:radial-gradient(130% 85% at 50% 26%, rgba(120,164,199,0) 55%, rgba(120,164,199,.16) 100%);
   }
 
-  /* ===== mihrab ===== */
-  .mihrab-wrap{
-    position:relative;
-    width:min(72vw, 360px, 36svh);
-    margin-top:calc(env(safe-area-inset-top, 0px) + 5vh);
-    filter:drop-shadow(0 20px 44px rgba(4,28,52,.5));
+  /* the mihrab frame that holds the screen content */
+  .arch{
+    position:absolute;
+    top:calc(env(safe-area-inset-top, 0px) + 10px);
+    left:14px;
+    right:14px;
+    bottom:0;
+    display:flex;
+    flex-direction:column;
+    filter:drop-shadow(0 10px 26px rgba(23,78,120,.22));
     z-index:2;
   }
-  .mihrab{display:block;width:100%;height:auto}
-
-
-
+  .arch-head{display:block;width:100%;height:auto;margin-bottom:-1px}
+  .arch-body{
+    flex:1 1 auto;
+    background:linear-gradient(180deg,#FDFEFF 0%, #FAFDFF 100%);border-left:1px solid #E4F0FA;border-right:1px solid #E4F0FA;
+    min-height:0;
+  }
   @media (prefers-reduced-motion: no-preference){
-    .mihrab-wrap{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
-    @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
+    .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   }
 </style>
 </head>
@@ -60,69 +59,27 @@
 <svg class="pattern" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 844">
   <defs>
     <pattern id="girih" width="62.77" height="62.77" patternUnits="userSpaceOnUse">
-      <path d="M31.38 13.00 L13.00 31.38 L-13.00 31.38 L-31.38 13.00 L-31.38 -13.00 L-13.00 -31.38 L13.00 -31.38 L31.38 -13.00 Z M94.15 13.00 L75.77 31.38 L49.77 31.38 L31.38 13.00 L31.38 -13.00 L49.77 -31.38 L75.77 -31.38 L94.15 -13.00 Z M31.38 75.77 L13.00 94.15 L-13.00 94.15 L-31.38 75.77 L-31.38 49.77 L-13.00 31.38 L13.00 31.38 L31.38 49.77 Z M94.15 75.77 L75.77 94.15 L49.77 94.15 L31.38 75.77 L31.38 49.77 L49.77 31.38 L75.77 31.38 L94.15 49.77 Z M62.77 44.38 L44.38 62.77 L18.38 62.77 L0.00 44.38 L0.00 18.38 L18.38 0.00 L44.38 0.00 L62.77 18.38 Z" fill="none" stroke="#F4FBFF" stroke-width="2.5" stroke-linejoin="round" opacity=".82"/>
-      <path d="M16.99 0.00 L6.50 2.69 L12.01 12.01 L2.69 6.50 L0.00 16.99 L-2.69 6.50 L-12.01 12.01 L-6.50 2.69 L-16.99 0.00 L-6.50 -2.69 L-12.01 -12.01 L-2.69 -6.50 L-0.00 -16.99 L2.69 -6.50 L12.01 -12.01 L6.50 -2.69 Z M79.75 0.00 L69.27 2.69 L74.78 12.01 L65.46 6.50 L62.77 16.99 L60.08 6.50 L50.76 12.01 L56.27 2.69 L45.78 0.00 L56.27 -2.69 L50.76 -12.01 L60.08 -6.50 L62.77 -16.99 L65.46 -6.50 L74.78 -12.01 L69.27 -2.69 Z M16.99 62.77 L6.50 65.46 L12.01 74.78 L2.69 69.27 L0.00 79.75 L-2.69 69.27 L-12.01 74.78 L-6.50 65.46 L-16.99 62.77 L-6.50 60.08 L-12.01 50.76 L-2.69 56.27 L-0.00 45.78 L2.69 56.27 L12.01 50.76 L6.50 60.08 Z M79.75 62.77 L69.27 65.46 L74.78 74.78 L65.46 69.27 L62.77 79.75 L60.08 69.27 L50.76 74.78 L56.27 65.46 L45.78 62.77 L56.27 60.08 L50.76 50.76 L60.08 56.27 L62.77 45.78 L65.46 56.27 L74.78 50.76 L69.27 60.08 Z M48.37 31.38 L37.88 34.08 L43.40 43.40 L34.08 37.88 L31.38 48.37 L28.69 37.88 L19.37 43.40 L24.88 34.08 L14.40 31.38 L24.88 28.69 L19.37 19.37 L28.69 24.88 L31.38 14.40 L34.08 24.88 L43.40 19.37 L37.88 28.69 Z M7.35 38.74 L-7.35 38.74 L-7.35 24.03 L7.35 24.03 Z M70.12 38.74 L55.42 38.74 L55.42 24.03 L70.12 24.03 Z M38.74 7.35 L24.03 7.35 L24.03 -7.35 L38.74 -7.35 Z M38.74 70.12 L24.03 70.12 L24.03 55.42 L38.74 55.42 Z" fill="none" stroke="#F4FBFF" stroke-width="1.7" stroke-linejoin="round" opacity=".72"/>
+      <path d="M31.38 13.00 L13.00 31.38 L-13.00 31.38 L-31.38 13.00 L-31.38 -13.00 L-13.00 -31.38 L13.00 -31.38 L31.38 -13.00 Z M94.15 13.00 L75.77 31.38 L49.77 31.38 L31.38 13.00 L31.38 -13.00 L49.77 -31.38 L75.77 -31.38 L94.15 -13.00 Z M31.38 75.77 L13.00 94.15 L-13.00 94.15 L-31.38 75.77 L-31.38 49.77 L-13.00 31.38 L13.00 31.38 L31.38 49.77 Z M94.15 75.77 L75.77 94.15 L49.77 94.15 L31.38 75.77 L31.38 49.77 L49.77 31.38 L75.77 31.38 L94.15 49.77 Z M62.77 44.38 L44.38 62.77 L18.38 62.77 L0.00 44.38 L0.00 18.38 L18.38 0.00 L44.38 0.00 L62.77 18.38 Z" fill="none" stroke="#8FBBD9" stroke-width="2" stroke-linejoin="round" opacity=".45"/>
+      <path d="M16.99 0.00 L6.50 2.69 L12.01 12.01 L2.69 6.50 L0.00 16.99 L-2.69 6.50 L-12.01 12.01 L-6.50 2.69 L-16.99 0.00 L-6.50 -2.69 L-12.01 -12.01 L-2.69 -6.50 L-0.00 -16.99 L2.69 -6.50 L12.01 -12.01 L6.50 -2.69 Z M79.75 0.00 L69.27 2.69 L74.78 12.01 L65.46 6.50 L62.77 16.99 L60.08 6.50 L50.76 12.01 L56.27 2.69 L45.78 0.00 L56.27 -2.69 L50.76 -12.01 L60.08 -6.50 L62.77 -16.99 L65.46 -6.50 L74.78 -12.01 L69.27 -2.69 Z M16.99 62.77 L6.50 65.46 L12.01 74.78 L2.69 69.27 L0.00 79.75 L-2.69 69.27 L-12.01 74.78 L-6.50 65.46 L-16.99 62.77 L-6.50 60.08 L-12.01 50.76 L-2.69 56.27 L-0.00 45.78 L2.69 56.27 L12.01 50.76 L6.50 60.08 Z M79.75 62.77 L69.27 65.46 L74.78 74.78 L65.46 69.27 L62.77 79.75 L60.08 69.27 L50.76 74.78 L56.27 65.46 L45.78 62.77 L56.27 60.08 L50.76 50.76 L60.08 56.27 L62.77 45.78 L65.46 56.27 L74.78 50.76 L69.27 60.08 Z M48.37 31.38 L37.88 34.08 L43.40 43.40 L34.08 37.88 L31.38 48.37 L28.69 37.88 L19.37 43.40 L24.88 34.08 L14.40 31.38 L24.88 28.69 L19.37 19.37 L28.69 24.88 L31.38 14.40 L34.08 24.88 L43.40 19.37 L37.88 28.69 Z M7.35 38.74 L-7.35 38.74 L-7.35 24.03 L7.35 24.03 Z M70.12 38.74 L55.42 38.74 L55.42 24.03 L70.12 24.03 Z M38.74 7.35 L24.03 7.35 L24.03 -7.35 L38.74 -7.35 Z M38.74 70.12 L24.03 70.12 L24.03 55.42 L38.74 55.42 Z" fill="none" stroke="#8FBBD9" stroke-width="1.4" stroke-linejoin="round" opacity=".34"/>
     </pattern>
   </defs>
   <rect width="390" height="844" fill="url(#girih)"/>
 </svg>
 <div class="vignette"></div>
 
-<div class="mihrab-wrap">
-  <svg class="mihrab" viewBox="0 0 400 620" role="img" aria-label="شكل محراب">
+<main class="arch" aria-label="إطار على شكل محراب">
+  <svg class="arch-head" viewBox="0 0 358 275" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#FFFFFF"/>
-        <stop offset=".7" stop-color="#FAFDFF"/>
-        <stop offset="1" stop-color="#EFF6FD"/>
+        <stop offset="1" stop-color="#FDFEFF"/>
       </linearGradient>
-      <linearGradient id="niche" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#F3F9FE"/>
-        <stop offset=".55" stop-color="#E9F2FB"/>
-        <stop offset="1" stop-color="#DFEDF9"/>
-      </linearGradient>
-      <pattern id="innerTiles" width="64" height="64" patternUnits="userSpaceOnUse">
-        <g fill="none" stroke="#DCEAF6" stroke-width="1">
-          <rect x="17" y="17" width="30" height="30"/>
-          <rect x="17" y="17" width="30" height="30" transform="rotate(45 32 32)"/>
-        </g>
-      </pattern>
-      <clipPath id="nicheClip">
-        <path d="M52 620V320c0-84 66-172 148-268 82 96 148 184 148 268v300z"/>
-      </clipPath>
     </defs>
-
-    <!-- outer face -->
-    <path d="M10 620V306C10 214 84 118 200 24c116 94 190 190 190 282v314z"
-          fill="url(#face)" stroke="#E8F2FB" stroke-width="1"/>
-
-    <!-- niche -->
-    <path d="M52 620V320c0-84 66-172 148-268 82 96 148 184 148 268v300z" fill="url(#niche)"/>
-
-    <!-- echo arches -->
-    <g fill="none" stroke="#CFE3F4" stroke-width="1.8">
-      <path d="M78 620V326c0-74 54-150 122-232 68 82 122 158 122 232v294z"/>
-      <path d="M104 620V332c0-64 42-128 96-196 54 68 96 132 96 196v288z" stroke="#D8E8F6" stroke-width="1.3" opacity=".85"/>
-    </g>
-
-    <!-- faint texture inside the niche -->
-    <g clip-path="url(#nicheClip)" opacity=".5">
-      <rect x="52" y="40" width="300" height="580" fill="url(#innerTiles)"/>
-    </g>
-
-    <!-- hanging star medallion -->
-    <g fill="none" stroke="#C9DFF0" stroke-width="1.5" stroke-linejoin="round">
-      <path d="M200 140v34" stroke-linecap="round"/>
-      <rect x="182" y="174" width="36" height="36" transform="rotate(45 200 192)"/>
-      <rect x="182" y="174" width="36" height="36"/>
-      <circle cx="200" cy="192" r="5"/>
-    </g>
+    <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275Z" fill="url(#face)"/>
+    <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275" fill="none" stroke="#E4F0FA" stroke-width="1"/>
   </svg>
-</div>
-
-
-
-
+  <div class="arch-body"></div>
+</main>
 
 </body>
 </html>
