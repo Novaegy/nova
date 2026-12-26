@@ -51,11 +51,11 @@
     min-height:0;
   }
 
-  /* category pill inside the arch */
-  .chip{
-    position:absolute;
-    top:17svh;
+  /* the pill, sitting above the bottom edge */
+  .pill{
+    position:fixed;
     left:50%;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);
     transform:translateX(-50%);
     width:152px;
     height:54px;
@@ -63,21 +63,6 @@
     background:#FFFFFF;
     border:1px solid rgba(223,238,249,.95);
     box-shadow:0 14px 30px rgba(23,78,120,.20), 0 4px 10px rgba(23,78,120,.12), inset 0 1px 0 #FFFFFF;
-    z-index:3;
-  }
-
-
-  /* bottom sheet */
-  .sheet{
-    position:fixed;
-    left:0;
-    right:0;
-    bottom:0;
-    height:26svh;
-    min-height:170px;
-    background:#FFFFFF;
-    border-radius:30px 30px 0 0;
-    box-shadow:0 -16px 40px rgba(23,78,120,.20), 0 -3px 10px rgba(23,78,120,.08);
     z-index:4;
   }
 
@@ -112,9 +97,8 @@
     <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275" fill="none" stroke="#E4F0FA" stroke-width="1"/>
   </svg>
   <div class="arch-body"></div>
-  <div class="chip"></div>
 </main>
-<div class="sheet"></div>
+<div class="pill"></div>
 
 </body>
 </html>
