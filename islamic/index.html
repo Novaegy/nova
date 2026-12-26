@@ -13,6 +13,19 @@
     --blue-2:#C4DDF0;
     --sky:#E4F1FB;
   }
+  @font-face{
+    font-family:"Amiri";
+    src:url("fonts/amiri-arabic.woff2") format("woff2");
+    font-weight:400;font-style:normal;font-display:swap;
+    unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
+    font-family:"Manrope";
+    src:url("fonts/manrope-latin.woff2") format("woff2");
+    font-weight:400;font-style:normal;font-display:swap;
+    unicode-range:U+0000-00FF;
+  }
+
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
   body{
@@ -49,6 +62,31 @@
     flex:1 1 auto;
     background:linear-gradient(180deg,#FDFEFF 0%, #FAFDFF 100%);border-left:1px solid #E4F0FA;border-right:1px solid #E4F0FA;
     min-height:0;
+  }
+
+  /* app name, one line at the very top */
+  .brand{
+    position:fixed;
+    top:calc(env(safe-area-inset-top, 0px) + 15px);
+    left:26px;
+    right:26px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    color:rgba(52,92,124,.80);
+    z-index:5;
+  }
+  .brand .ar{
+    font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;
+    font-size:24px;
+    line-height:1;
+    padding-bottom:2px;
+  }
+  .brand .en{
+    font-family:"Manrope","Helvetica Neue",Arial,sans-serif;
+    font-size:14px;
+    line-height:1;
+    letter-spacing:.16em;
   }
 
   /* wide thin pill across the bottom edge */
@@ -97,6 +135,7 @@
   </svg>
   <div class="arch-body"></div>
 </main>
+<div class="brand"><span class="ar">سكينة</span><span class="en">sakina</span></div>
 <div class="pill"></div>
 
 </body>
