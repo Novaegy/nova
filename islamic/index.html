@@ -66,6 +66,21 @@
     z-index:3;
   }
 
+
+  /* bottom sheet */
+  .sheet{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    height:26svh;
+    min-height:170px;
+    background:#FFFFFF;
+    border-radius:30px 30px 0 0;
+    box-shadow:0 -16px 40px rgba(23,78,120,.20), 0 -3px 10px rgba(23,78,120,.08);
+    z-index:4;
+  }
+
   @media (prefers-reduced-motion: no-preference){
     .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -99,6 +114,7 @@
   <div class="arch-body"></div>
   <div class="chip"></div>
 </main>
+<div class="sheet"></div>
 
 </body>
 </html>
