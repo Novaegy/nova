@@ -14,10 +14,22 @@
     --sky:#E4F1FB;
   }
   @font-face{
+    font-family:"Noto Nastaliq Urdu";
+    src:url("fonts/nastaliq-700-arabic.woff2") format("woff2");
+    font-weight:700;font-style:normal;font-display:swap;
+    unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
     font-family:"Aref Ruqaa";
     src:url("fonts/aref-ruqaa-700-arabic.woff2") format("woff2");
     font-weight:700;font-style:normal;font-display:swap;
     unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
+    font-family:"Manrope";
+    src:url("fonts/manrope-800-latin.woff2") format("woff2");
+    font-weight:800;font-style:normal;font-display:swap;
+    unicode-range:U+0000-00FF;
   }
   @font-face{
     font-family:"Manrope";
@@ -67,29 +79,34 @@
   /* app name, one line at the very top */
   .brand{
     position:fixed;
-    top:calc(env(safe-area-inset-top, 0px) + 20px);
-    left:26px;
-    right:26px;
-    display:flex;
-    align-items:baseline;
-    justify-content:space-between;
-    color:rgba(52,92,124,.80);
+    top:0;
+    left:0;
+    right:0;
+    height:0;
+    color:rgba(52,92,124,.84);
     z-index:5;
   }
   .brand .ar{
-    font-family:"Aref Ruqaa","Amiri","Noto Naskh Arabic","Traditional Arabic",serif;
+    position:absolute;
+    right:18px;
+    top:calc(env(safe-area-inset-top, 0px) + 61px);
+    font-family:"Noto Nastaliq Urdu","Aref Ruqaa","Noto Naskh Arabic",serif;
     font-weight:700;
-    font-size:36px;
+    font-size:48px;
     line-height:1;
-    padding-bottom:4px;
-    text-shadow:0 0 7px rgba(233,244,252,.9), 0 0 2px rgba(233,244,252,.85);
+    white-space:nowrap;
+    text-shadow:0 0 10px rgba(240,248,255,.95), 0 0 3px rgba(240,248,255,.9);
   }
   .brand .en{
+    position:absolute;
+    left:22px;
+    top:calc(env(safe-area-inset-top, 0px) + 50px);
     font-family:"Manrope","Helvetica Neue",Arial,sans-serif;
-    font-size:17px;
+    font-weight:800;
+    font-size:28px;
     line-height:1;
-    letter-spacing:.15em;
-    text-shadow:0 0 7px rgba(233,244,252,.9), 0 0 2px rgba(233,244,252,.85);
+    letter-spacing:-.07em;
+    text-shadow:0 0 10px rgba(240,248,255,.95), 0 0 3px rgba(240,248,255,.9);
   }
 
   /* wide thin pill across the bottom edge */
