@@ -60,7 +60,7 @@
   /* ===== bottom band ===== */
   .band{
     position:absolute;left:0;right:0;bottom:0;
-    height:calc(env(safe-area-inset-bottom, 0px) + 56px);
+    height:calc(env(safe-area-inset-bottom, 0px) + 72px);
     pointer-events:none;opacity:.4;
   }
 
@@ -152,17 +152,18 @@
   </svg>
 </div>
 
-<svg class="band" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 56">
+<svg class="band" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 72">
   <defs>
-    <pattern id="bandp" width="56" height="56" patternUnits="userSpaceOnUse">
+    <pattern id="bandp" width="56" height="72" patternUnits="userSpaceOnUse">
       <g fill="none" stroke="#DCEBF8" stroke-width="1.2" stroke-linejoin="round">
-        <rect x="14" y="14" width="28" height="28"/>
-        <rect x="14" y="14" width="28" height="28" transform="rotate(45 28 28)"/>
-        <circle cx="28" cy="28" r="3.4"/>
+        <rect x="15" y="26" width="26" height="26"/>
+        <rect x="15" y="26" width="26" height="26" transform="rotate(45 28 39)"/>
+        <circle cx="28" cy="39" r="3.2"/>
       </g>
     </pattern>
   </defs>
-  <rect width="390" height="56" fill="url(#bandp)" opacity=".4"/>
+  <rect x="0" y="12" width="390" height="0.7" fill="#DCEBF8" opacity=".3"/>
+  <rect y="14" width="390" height="58" fill="url(#bandp)" opacity=".4"/>
 </svg>
 
 </body>
