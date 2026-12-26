@@ -50,6 +50,22 @@
     background:linear-gradient(180deg,#FDFEFF 0%, #FAFDFF 100%);border-left:1px solid #E4F0FA;border-right:1px solid #E4F0FA;
     min-height:0;
   }
+
+  /* category pill inside the arch */
+  .chip{
+    position:absolute;
+    top:17svh;
+    left:50%;
+    transform:translateX(-50%);
+    width:152px;
+    height:54px;
+    border-radius:999px;
+    background:#FFFFFF;
+    border:1px solid rgba(223,238,249,.95);
+    box-shadow:0 14px 30px rgba(23,78,120,.20), 0 4px 10px rgba(23,78,120,.12), inset 0 1px 0 #FFFFFF;
+    z-index:3;
+  }
+
   @media (prefers-reduced-motion: no-preference){
     .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -81,6 +97,7 @@
     <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275" fill="none" stroke="#E4F0FA" stroke-width="1"/>
   </svg>
   <div class="arch-body"></div>
+  <div class="chip"></div>
 </main>
 
 </body>
