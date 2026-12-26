@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B4477">
+<title>إسلامي</title>
+<style>
+  :root{
+    --blue:#0E5289;
+    --blue-2:#1768A4;
+    --sky:#2E8AC9;
+    --ink:#0A3D6B;
+    --milk:#FBFDFF;
+    --line:#CFE4F6;
+    --soft:#BBD7EE;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    min-height:100svh;
+    position:relative;
+    overflow:hidden;
+    background:
+      radial-gradient(130% 62% at 50% -6%, #2E8AC9 0%, rgba(46,138,201,0) 62%),
+      linear-gradient(180deg, #0A3D6B 0%, var(--blue) 52%, var(--blue-2) 100%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ===== ornament layer ===== */
+  .pattern{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(125% 78% at 50% 30%, rgba(8,47,85,0) 42%, rgba(8,47,85,.5) 100%);
+  }
+
+  /* ===== mihrab ===== */
+  .mihrab-wrap{
+    position:relative;
+    width:min(86vw, 420px, 40svh);
+    margin-top:calc(env(safe-area-inset-top, 0px) + 5vh);
+    filter:drop-shadow(0 20px 44px rgba(4,28,52,.5));
+    z-index:2;
+  }
+  .mihrab{display:block;width:100%;height:auto}
+
+  /* ===== divider under the arch ===== */
+  .divider{
+    position:relative;
+    width:min(70vw, 320px);
+    margin-top:6vh;
+    z-index:2;
+    opacity:.9;
+  }
+  .divider svg{display:block;width:100%;height:auto}
+
+  /* ===== bottom band ===== */
+  .band{
+    position:absolute;left:0;right:0;bottom:0;
+    height:calc(env(safe-area-inset-bottom, 0px) + 56px);
+    pointer-events:none;opacity:.4;
+  }
+
+  @media (prefers-reduced-motion: no-preference){
+    .mihrab-wrap{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
+    .divider{animation:fade .8s ease .35s both}
+    @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
+    @keyframes fade{from{opacity:0}to{opacity:.9}}
+  }
+</style>
+</head>
+<body>
+
+<svg class="pattern" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 844">
+  <defs>
+    <pattern id="girih" width="96" height="96" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#CFE4F6" stroke-width="1.1" stroke-linejoin="round">
+        <rect x="26" y="26" width="44" height="44"/>
+        <rect x="26" y="26" width="44" height="44" transform="rotate(45 48 48)"/>
+        <circle cx="48" cy="48" r="5"/>
+        <path d="M48 -4V10 M48 86V100 M-4 48H10 M86 48H100"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="390" height="844" fill="url(#girih)" opacity=".14"/>
+</svg>
+<div class="vignette"></div>
+
+<div class="mihrab-wrap">
+  <svg class="mihrab" viewBox="0 0 400 620" role="img" aria-label="شكل محراب">
+    <defs>
+      <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset=".7" stop-color="#FAFDFF"/>
+        <stop offset="1" stop-color="#EFF6FD"/>
+      </linearGradient>
+      <linearGradient id="niche" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#F3F9FE"/>
+        <stop offset=".55" stop-color="#E9F2FB"/>
+        <stop offset="1" stop-color="#DFEDF9"/>
+      </linearGradient>
+      <pattern id="innerTiles" width="64" height="64" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="#DCEAF6" stroke-width="1">
+          <rect x="17" y="17" width="30" height="30"/>
+          <rect x="17" y="17" width="30" height="30" transform="rotate(45 32 32)"/>
+        </g>
+      </pattern>
+      <clipPath id="nicheClip">
+        <path d="M52 620V320c0-84 66-172 148-268 82 96 148 184 148 268v300z"/>
+      </clipPath>
+    </defs>
+
+    <!-- outer face -->
+    <path d="M10 620V306C10 214 84 118 200 24c116 94 190 190 190 282v314z"
+          fill="url(#face)" stroke="#E8F2FB" stroke-width="1"/>
+
+    <!-- niche -->
+    <path d="M52 620V320c0-84 66-172 148-268 82 96 148 184 148 268v300z" fill="url(#niche)"/>
+
+    <!-- echo arches -->
+    <g fill="none" stroke="#CFE3F4" stroke-width="1.8">
+      <path d="M78 620V326c0-74 54-150 122-232 68 82 122 158 122 232v294z"/>
+      <path d="M104 620V332c0-64 42-128 96-196 54 68 96 132 96 196v288z" stroke="#D8E8F6" stroke-width="1.3" opacity=".85"/>
+    </g>
+
+    <!-- faint texture inside the niche -->
+    <g clip-path="url(#nicheClip)" opacity=".5">
+      <rect x="52" y="40" width="300" height="580" fill="url(#innerTiles)"/>
+    </g>
+
+    <!-- hanging star medallion -->
+    <g fill="none" stroke="#C9DFF0" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M200 140v34" stroke-linecap="round"/>
+      <rect x="182" y="174" width="36" height="36" transform="rotate(45 200 192)"/>
+      <rect x="182" y="174" width="36" height="36"/>
+      <circle cx="200" cy="192" r="5"/>
+    </g>
+  </svg>
+</div>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 320 40" fill="none" stroke="#DCEBF8" stroke-width="1.6" stroke-linecap="round">
+    <path d="M12 20h84 M224 20h84"/>
+    <rect x="152" y="6" width="20" height="20" transform="rotate(45 162 16)"/>
+    <rect x="155.5" y="9.5" width="13" height="13" transform="rotate(45 162 16)"/>
+    <circle cx="162" cy="16" r="3"/>
+    <circle cx="110" cy="20" r="2.6"/>
+    <circle cx="214" cy="20" r="2.6"/>
+  </svg>
+</div>
+
+<svg class="band" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 56">
+  <defs>
+    <pattern id="bandp" width="56" height="56" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#DCEBF8" stroke-width="1.2" stroke-linejoin="round">
+        <rect x="14" y="14" width="28" height="28"/>
+        <rect x="14" y="14" width="28" height="28" transform="rotate(45 28 28)"/>
+        <circle cx="28" cy="28" r="3.4"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="390" height="56" fill="url(#bandp)" opacity=".4"/>
+</svg>
+
+</body>
+</html>
