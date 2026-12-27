@@ -282,40 +282,17 @@
 </svg>
   <div class="vignette"></div>
 <div class="rug-wrap">
-  <svg class="rug" viewBox="0 0 320 332" role="img" aria-label="سجادة صلاة مربعة">
-    <defs>
-      <pattern id="rugBandStar" width="30" height="30" patternUnits="userSpaceOnUse">
-        <path d="M15 1.8 L18.8 11.2 L28.2 15 L18.8 18.8 L15 28.2 L11.2 18.8 L1.8 15 L11.2 11.2 Z"
-              fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
-        <circle cx="15" cy="15" r="1.9" fill="#FFFFFF"/>
-      </pattern>
-      <pattern id="rugFieldLattice" width="26" height="26" patternUnits="userSpaceOnUse">
-        <path d="M13 3 L23 13 L13 23 L3 13 Z" fill="none" stroke="#CFE4F4" stroke-width="1.1"/>
-        <circle cx="13" cy="13" r="1.1" fill="#DCEBF7"/>
-      </pattern>
-    </defs>
-
-    <g stroke="#C6DFF1" stroke-width="2" stroke-linecap="round">
-      <path d="M30 12 V21 M43 12 V21 M56 12 V21 M69 12 V21 M82 12 V21 M95 12 V21 M108 12 V21 M121 12 V21 M134 12 V21 M147 12 V21 M160 12 V21 M173 12 V21 M186 12 V21 M199 12 V21 M212 12 V21 M225 12 V21 M238 12 V21 M251 12 V21 M264 12 V21 M277 12 V21 M290 12 V21"/>
-      <path d="M30 311 V320 M43 311 V320 M56 311 V320 M69 311 V320 M82 311 V320 M95 311 V320 M108 311 V320 M121 311 V320 M134 311 V320 M147 311 V320 M160 311 V320 M173 311 V320 M186 311 V320 M199 311 V320 M212 311 V320 M225 311 V320 M238 311 V320 M251 311 V320 M264 311 V320 M277 311 V320 M290 311 V320"/>
+  <svg class="rug" viewBox="0 0 320 332" role="img" aria-label="سجادة صلاة">
+    <g stroke="#CFE4F4" stroke-width="2" stroke-linecap="round">
+      <path d="M34 12 V21 M46 12 V21 M58 12 V21 M70 12 V21 M82 12 V21 M94 12 V21 M106 12 V21 M118 12 V21 M130 12 V21 M142 12 V21 M154 12 V21 M166 12 V21 M178 12 V21 M190 12 V21 M202 12 V21 M214 12 V21 M226 12 V21 M238 12 V21 M250 12 V21 M262 12 V21 M274 12 V21 M286 12 V21"/>
+      <path d="M34 311 V320 M46 311 V320 M58 311 V320 M70 311 V320 M82 311 V320 M94 311 V320 M106 311 V320 M118 311 V320 M130 311 V320 M142 311 V320 M154 311 V320 M166 311 V320 M178 311 V320 M190 311 V320 M202 311 V320 M214 311 V320 M226 311 V320 M238 311 V320 M250 311 V320 M262 311 V320 M274 311 V320 M286 311 V320"/>
     </g>
 
-    <rect x="16" y="22" width="288" height="288" rx="3" fill="#FFFFFF" stroke="#E1EFF9" stroke-width="1.5"/>
+    <rect x="16" y="22" width="288" height="288" rx="2" fill="#FFFFFF" stroke="#EAF3FA" stroke-width="1"/>
+    <rect x="32" y="38" width="256" height="256" fill="none" stroke="#CFE4F4" stroke-width="1"/>
 
-    <rect x="26" y="32" width="268" height="268" fill="#DCEBF7"/>
-    <rect x="26" y="32" width="268" height="268" fill="url(#rugBandStar)"/>
-    <rect x="26" y="32" width="268" height="268" fill="none" stroke="#8FBBD9" stroke-width="1.2"/>
-    <rect x="44" y="50" width="232" height="232" fill="none" stroke="#8FBBD9" stroke-width="1"/>
-
-    <rect x="46" y="52" width="228" height="228" fill="#FFFFFF"/>
-    <rect x="46" y="52" width="228" height="228" fill="url(#rugFieldLattice)" opacity=".8"/>
-
-    <path d="M60 66 L64 70 L60 74 L56 70 Z" fill="#CFE4F4"/>
-    <path d="M260 66 L264 70 L260 74 L256 70 Z" fill="#CFE4F4"/>
-
-    <rect x="80" y="86" width="160" height="160" fill="#EAF5FD" stroke="#8FBBD9" stroke-width="2"/>
-    <rect x="90" y="96" width="140" height="140" fill="none" stroke="rgba(46,90,125,.32)" stroke-width="1.2"/>
-    <rect x="98" y="104" width="124" height="124" fill="none" stroke="#CFE4F4" stroke-width="1"/>
+    <path d="M78 272 V160 Q78 112 160 86 Q242 112 242 160 V272 Z"
+          fill="none" stroke="#A9CDE6" stroke-width="1.6" stroke-linejoin="round"/>
   </svg>
 </div>
 <button class="blank-back" id="blankBack" type="button" aria-label="رجوع">
@@ -440,10 +417,16 @@
   var clockEl = document.getElementById('clock');
   var nextEl  = document.getElementById('next');
   var NEXT_MAX = 23, NEXT_MIN = 16;
+  function nextTextWidth(){
+    var r = document.createRange();
+    r.selectNodeContents(nextEl);
+    return r.getBoundingClientRect().width;
+  }
   function fitNext(){
     var s = NEXT_MAX;
     nextEl.style.fontSize = s + 'px';
-    while (s > NEXT_MIN && nextEl.scrollWidth > nextEl.clientWidth){
+    var avail = nextEl.clientWidth - 40;
+    while (s > NEXT_MIN && nextTextWidth() > avail){
       s -= 0.5; nextEl.style.fontSize = s + 'px';
     }
   }
