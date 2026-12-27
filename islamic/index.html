@@ -154,9 +154,18 @@
     color:#2E5A7D;
     padding:0 26px;
   }
-  .slot{
-    height:74px;
+  .verse{
+    margin-top:26px;
+    min-height:118px;
     width:100%;
+    padding:0 26px;
+    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:30px;
+    line-height:1.7;
+    color:#17456A;
+    text-align:center;
+    overflow-wrap:break-word;
   }
 
   @media (prefers-reduced-motion: no-preference){
@@ -195,7 +204,7 @@
 <div class="content">
   <div class="clock" id="clock"></div>
   <div class="next" id="next"></div>
-  <div class="slot" id="slot"></div>
+  <div class="verse" id="verse"></div>
 </div>
 <div class="pill"><span class="seg">أذكار</span><span class="seg">مواقيت الصلاة</span><span class="seg">القرآن</span></div>
 
@@ -245,6 +254,29 @@
     var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return new Date(d.getTime() + minutes*60000);
   }
+  var VERSES = [
+    "ولا تيأسوا من روح الله",
+    "فان مع العسر يسرا",
+    "ان مع العسر يسرا",
+    "لا تحزن ان الله معنا",
+    "ولسوف يعطيك ربك ف ترضى",
+    "ما ودعك ربك و ما قلى",
+    "سيجعل الله بعد عسر يسرا",
+    "و هو على كل شيء قدير",
+    "الا بذكر الله تطمئن القلوب",
+    "فاذكروني اذكركم",
+    "ورحمتي وسعت كل شيء",
+    "ان ربي قريب مجيب",
+    "و هو ارحم الراحمين",
+    "و كان فضل الله عليك عظيما",
+    "لا يكلف الله نفسا الا وسعها",
+    "ان الله مع الصابرين",
+    "و من يتوكل على الله فهو حسبه",
+    "ان الله لا يضيع اجر المحسنين",
+    "و ان ليس للانسان الا ما سعى",
+    "فاذا عزمت فتوكل على الله",
+    "والله خير و ابقى"
+  ];
   var NAMES = {fajr:'الفجر', dhuhr:'الظهر', asr:'العصر', maghrib:'المغرب', isha:'العشاء'};
   var ORDER = ['fajr','dhuhr','asr','maghrib','isha'];
 
@@ -279,6 +311,7 @@
 
   var clockEl = document.getElementById('clock');
   var nextEl  = document.getElementById('next');
+  var verseEl = document.getElementById('verse');
   var loc = {lat: 31.0409, lon: 31.3785}; // Mansoura, Egypt
 
   function tick(){
@@ -288,6 +321,8 @@
     clockEl.innerHTML = h + ':' + mm + ' <span class="mer">' + (now.getHours() < 12 ? 'ص' : 'م') + '</span>';
     var np = nextPrayer(loc.lat, loc.lon, now);
     if (np) nextEl.textContent = np.name + ' بعد ' + durText(np.when - now);
+    var v = VERSES[Math.floor(now.getTime()/3600000) % VERSES.length];
+    if (verseEl.textContent !== v) verseEl.textContent = v;
   }
 
   if (navigator.geolocation) {
