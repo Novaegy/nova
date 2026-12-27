@@ -125,9 +125,10 @@
   }
   .clock .mer{font-size:.58em;margin-right:.14em}
   .next{
-    margin-top:18px;
+    margin-top:18px;width:100%;
     font-family:"Alexandria","Segoe UI",sans-serif;font-weight:600;
-    font-size:25px;line-height:1.55;color:var(--ink-2);padding:0 24px;
+    font-size:23px;line-height:1.55;color:var(--ink-2);padding:0 16px;
+    white-space:nowrap;
   }
   .verse{
     margin-top:46px;min-height:132px;width:100%;padding:0 22px;
@@ -438,6 +439,14 @@
 
   var clockEl = document.getElementById('clock');
   var nextEl  = document.getElementById('next');
+  var NEXT_MAX = 23, NEXT_MIN = 16;
+  function fitNext(){
+    var s = NEXT_MAX;
+    nextEl.style.fontSize = s + 'px';
+    while (s > NEXT_MIN && nextEl.scrollWidth > nextEl.clientWidth){
+      s -= 0.5; nextEl.style.fontSize = s + 'px';
+    }
+  }
   var verseEl = document.getElementById('verse');
   var loc = {lat: 31.0409, lon: 31.3785}; // Mansoura, Egypt
 
@@ -447,7 +456,10 @@
     var mm = String(now.getMinutes()).padStart(2,'0');
     clockEl.innerHTML = h + ':' + mm + ' <span class="mer">' + (now.getHours() < 12 ? 'ص' : 'م') + '</span>';
     var np = nextPrayer(loc.lat, loc.lon, now);
-    if (np) nextEl.textContent = np.name + ' بعد ' + durText(np.when - now);
+    if (np){
+      var nt = np.name + ' بعد ' + durText(np.when - now);
+      if (nextEl.textContent !== nt){ nextEl.textContent = nt; fitNext(); }
+    }
     var hr = Math.floor(now.getTime()/3600000);
     var v = VERSES[hourPick(hr)];
     if (verseEl.dataset.v !== v) { verseEl.dataset.v = v; verseEl.innerHTML = '<span>' + v + '</span>'; }
@@ -483,6 +495,7 @@
   }
   backEl.addEventListener('click', closeBlank);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeBlank(); });
+  window.addEventListener('resize', fitNext);
   window.addEventListener('resize', placeZone);
   window.addEventListener('orientationchange', placeZone);
   placeZone();
