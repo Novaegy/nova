@@ -34,6 +34,12 @@
     unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
   }
   @font-face{
+    font-family:"KFGQPC Hafs";
+    src:url("fonts/hafs-v22.ttf") format("truetype");
+    font-weight:400;font-style:normal;font-display:block;
+    unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
     font-family:"Noto Nastaliq Urdu";
     src:url("fonts/nastaliq-700-arabic.woff2") format("woff2");
     font-weight:700;font-style:normal;font-display:swap;
@@ -126,8 +132,10 @@
   .verse{
     margin-top:46px;min-height:132px;width:100%;padding:0 22px;
     display:flex;align-items:center;justify-content:center;
-    font-family:"Amiri Quran",serif;font-weight:400;
+    font-family:"KFGQPC Hafs","Amiri Quran",serif;font-weight:400;
     font-size:29px;line-height:2;color:var(--ink);
+    font-feature-settings:"kern" 1,"liga" 1,"calt" 1;
+    letter-spacing:0;text-rendering:optimizeLegibility;
     text-align:center;overflow-wrap:break-word;
   }
   .verse span{display:block;width:100%}
@@ -157,6 +165,16 @@
     .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   }
+  .open-zone{position:fixed;left:0;right:0;top:0;height:0;z-index:3;background:transparent;
+    -webkit-tap-highlight-color:transparent;cursor:pointer}
+  .blank-page{position:fixed;inset:0;z-index:30;display:none;background:#FDFEFF}
+  .blank-page.open{display:block}
+  .blank-page .arch{animation:none}
+  .blank-back{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 10px);left:10px;
+    width:52px;height:52px;display:flex;align-items:center;justify-content:center;
+    background:none;border:0;padding:0;margin:0;color:var(--ink);z-index:31;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .blank-back svg{width:26px;height:26px;display:block}
 </style>
 </head>
 <body>
@@ -241,6 +259,45 @@
     <span class="lbl">القرآن</span>
   </span>
 </div>
+<div class="open-zone" id="openZone" role="button" tabindex="0" aria-label="صفحة بيضاء"></div>
+
+<div class="blank-page" id="blankPage" aria-hidden="true">
+<svg class="pattern" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 390 844">
+  <defs>
+    <pattern id="girih" width="62.77" height="62.77" patternUnits="userSpaceOnUse">
+      <path d="M31.38 13.00 L13.00 31.38 L-13.00 31.38 L-31.38 13.00 L-31.38 -13.00 L-13.00 -31.38 L13.00 -31.38 L31.38 -13.00 Z M94.15 13.00 L75.77 31.38 L49.77 31.38 L31.38 13.00 L31.38 -13.00 L49.77 -31.38 L75.77 -31.38 L94.15 -13.00 Z M31.38 75.77 L13.00 94.15 L-13.00 94.15 L-31.38 75.77 L-31.38 49.77 L-13.00 31.38 L13.00 31.38 L31.38 49.77 Z M94.15 75.77 L75.77 94.15 L49.77 94.15 L31.38 75.77 L31.38 49.77 L49.77 31.38 L75.77 31.38 L94.15 49.77 Z M62.77 44.38 L44.38 62.77 L18.38 62.77 L0.00 44.38 L0.00 18.38 L18.38 0.00 L44.38 0.00 L62.77 18.38 Z" fill="none" stroke="#8FBBD9" stroke-width="2" stroke-linejoin="round" opacity=".45"/>
+      <path d="M16.99 0.00 L6.50 2.69 L12.01 12.01 L2.69 6.50 L0.00 16.99 L-2.69 6.50 L-12.01 12.01 L-6.50 2.69 L-16.99 0.00 L-6.50 -2.69 L-12.01 -12.01 L-2.69 -6.50 L-0.00 -16.99 L2.69 -6.50 L12.01 -12.01 L6.50 -2.69 Z M79.75 0.00 L69.27 2.69 L74.78 12.01 L65.46 6.50 L62.77 16.99 L60.08 6.50 L50.76 12.01 L56.27 2.69 L45.78 0.00 L56.27 -2.69 L50.76 -12.01 L60.08 -6.50 L62.77 -16.99 L65.46 -6.50 L74.78 -12.01 L69.27 -2.69 Z M16.99 62.77 L6.50 65.46 L12.01 74.78 L2.69 69.27 L0.00 79.75 L-2.69 69.27 L-12.01 74.78 L-6.50 65.46 L-16.99 62.77 L-6.50 60.08 L-12.01 50.76 L-2.69 56.27 L-0.00 45.78 L2.69 56.27 L12.01 50.76 L6.50 60.08 Z M79.75 62.77 L69.27 65.46 L74.78 74.78 L65.46 69.27 L62.77 79.75 L60.08 69.27 L50.76 74.78 L56.27 65.46 L45.78 62.77 L56.27 60.08 L50.76 50.76 L60.08 56.27 L62.77 45.78 L65.46 56.27 L74.78 50.76 L69.27 60.08 Z M48.37 31.38 L37.88 34.08 L43.40 43.40 L34.08 37.88 L31.38 48.37 L28.69 37.88 L19.37 43.40 L24.88 34.08 L14.40 31.38 L24.88 28.69 L19.37 19.37 L28.69 24.88 L31.38 14.40 L34.08 24.88 L43.40 19.37 L37.88 28.69 Z M7.35 38.74 L-7.35 38.74 L-7.35 24.03 L7.35 24.03 Z M70.12 38.74 L55.42 38.74 L55.42 24.03 L70.12 24.03 Z M38.74 7.35 L24.03 7.35 L24.03 -7.35 L38.74 -7.35 Z M38.74 70.12 L24.03 70.12 L24.03 55.42 L38.74 55.42 Z" fill="none" stroke="#8FBBD9" stroke-width="1.4" stroke-linejoin="round" opacity=".34"/>
+    </pattern>
+  </defs>
+  <rect width="390" height="844" fill="url(#girih)"/>
+</svg>
+  <div class="vignette"></div>
+<main class="arch" aria-label="إطار على شكل محراب">
+  <svg class="arch-head" viewBox="0 0 358 275" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#FDFEFF"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275Z" fill="url(#face)"/>
+    <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275" fill="none" stroke="#E4F0FA" stroke-width="1"/>
+    <path d="M9 275A291 291 0 0 1 179 10A291 291 0 0 1 349 275" fill="none" stroke="rgba(46,90,125,.26)" stroke-width="1"/>
+  </svg>
+  <div class="arch-body">
+    <span class="medal medal-l" aria-hidden="true">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 4.6 13.4 9 9 13.4 4.6 9Z"/><circle cx="9" cy="9" r="1.2"/></svg>
+    </span>
+    <span class="medal medal-r" aria-hidden="true">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 4.6 13.4 9 9 13.4 4.6 9Z"/><circle cx="9" cy="9" r="1.2"/></svg>
+    </span>
+  </div>
+</main>
+  <button class="blank-back" id="blankBack" type="button" aria-label="رجوع">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.2 7.7 12l6.8 6.8"/></svg>
+  </button>
+</div>
+
 <script>
 (function(){
   var AR = '٠١٢٣٤٥٦٧٨٩';
@@ -381,6 +438,31 @@
 
   tick();
   setInterval(tick, 1000);
+  var zoneEl = document.getElementById('openZone');
+  var blankEl = document.getElementById('blankPage');
+  var backEl = document.getElementById('blankBack');
+  var pillEl = document.querySelector('.pill');
+  function placeZone(){
+    if (!zoneEl) return;
+    var vr = verseEl.getBoundingClientRect();
+    var pr = pillEl.getBoundingClientRect();
+    var top = Math.round(vr.bottom + 8);
+    var h = Math.max(0, Math.round(pr.top - 8 - top));
+    zoneEl.style.top = top + 'px';
+    zoneEl.style.height = h + 'px';
+  }
+  function openBlank(){ blankEl.classList.add('open'); blankEl.setAttribute('aria-hidden','false'); }
+  function closeBlank(){ blankEl.classList.remove('open'); blankEl.setAttribute('aria-hidden','true'); }
+  if (zoneEl){
+    zoneEl.addEventListener('click', openBlank);
+    zoneEl.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openBlank(); } });
+  }
+  backEl.addEventListener('click', closeBlank);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeBlank(); });
+  window.addEventListener('resize', placeZone);
+  window.addEventListener('orientationchange', placeZone);
+  placeZone();
+  setInterval(placeZone, 1500);
 })();
 </script>
 </body>
