@@ -10,13 +10,27 @@
 <style>
   :root{
     --blue:#8FBBD9;
-    --blue-2:#C4DDF0;
-    --sky:#E4F1FB;
+    --ink:#17456A;
+    --ink-2:#2E5A7D;
+    --line:rgba(46,90,125,.28);
+    --line-soft:rgba(46,90,125,.20);
   }
   @font-face{
-    font-family:"Plex Arabic";
-    src:url("fonts/plex-arabic-600.woff2") format("woff2");
+    font-family:"Alexandria";
+    src:url("fonts/alexandria-arabic-600.woff2") format("woff2");
     font-weight:600;font-style:normal;font-display:swap;
+    unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
+    font-family:"Alexandria";
+    src:url("fonts/alexandria-latin-600.woff2") format("woff2");
+    font-weight:600;font-style:normal;font-display:swap;
+    unicode-range:U+0000-00FF;
+  }
+  @font-face{
+    font-family:"Amiri Quran";
+    src:url("fonts/amiri-quran.woff2") format("woff2");
+    font-weight:400;font-style:normal;font-display:swap;
     unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
   }
   @font-face{
@@ -44,129 +58,98 @@
     -webkit-tap-highlight-color:transparent;
   }
 
-  /* ornament layer */
   .pattern{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .vignette{
     position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(130% 85% at 50% 26%, rgba(120,164,199,0) 55%, rgba(120,164,199,.16) 100%);
   }
 
-  /* the mihrab frame that holds the screen content */
   .arch{
     position:absolute;
     top:calc(env(safe-area-inset-top, 0px) + 10px);
-    left:14px;
-    right:14px;
-    bottom:0;
-    display:flex;
-    flex-direction:column;
+    left:14px;right:14px;bottom:0;
+    display:flex;flex-direction:column;
     filter:drop-shadow(0 10px 26px rgba(23,78,120,.22));
     z-index:2;
   }
   .arch-head{display:block;width:100%;height:auto;margin-bottom:-1px}
   .arch-body{
-    flex:1 1 auto;
-    background:linear-gradient(180deg,#FDFEFF 0%, #FAFDFF 100%);border-left:1px solid #E4F0FA;border-right:1px solid #E4F0FA;
+    flex:1 1 auto;position:relative;
+    background:linear-gradient(180deg,#FDFEFF 0%, #FAFDFF 100%);
+    border-left:1px solid #E4F0FA;border-right:1px solid #E4F0FA;
     min-height:0;
   }
-
-  /* app name, one line at the very top */
-  .brand{
-    position:fixed;
-    top:0;
-    left:0;
-    right:0;
-    height:0;
-    color:rgba(52,92,124,.84);
-    z-index:5;
+  .arch-body::before,.arch-body::after{
+    content:"";position:absolute;top:0;bottom:9px;width:1px;background:var(--line);
   }
+  .arch-body::before{left:8px}
+  .arch-body::after{right:8px}
+
+  .medal{position:absolute;top:-9px;width:18px;height:18px;color:var(--line)}
+  .medal svg{display:block;width:100%;height:100%}
+  .medal-l{left:-.5px}
+  .medal-r{right:-.5px}
+  .brand{position:fixed;top:0;left:0;right:0;height:0;color:rgba(52,92,124,.84);z-index:5}
   .brand .ar{
-    position:absolute;
-    right:18px;
+    position:absolute;right:18px;
     top:calc(env(safe-area-inset-top, 0px) + 61px);
-    font-family:"Noto Nastaliq Urdu","Aref Ruqaa","Noto Naskh Arabic",serif;
-    font-weight:700;
-    font-size:48px;
-    line-height:1;
-    white-space:nowrap;
+    font-family:"Noto Nastaliq Urdu","Aref Ruqaa",serif;
+    font-weight:700;font-size:48px;line-height:1;white-space:nowrap;
     text-shadow:0 0 10px rgba(240,248,255,.95), 0 0 3px rgba(240,248,255,.9);
   }
 
-  /* wide thin pill across the bottom edge */
-  .pill{
+  .gear{
     position:fixed;
-    left:60px;
-    right:60px;
-    bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);
-    height:58px;
-    border-radius:999px;
-    background:#FFFFFF;
-    border:1px solid rgba(223,238,249,.95);
-    box-shadow:0 14px 30px rgba(23,78,120,.20), 0 4px 10px rgba(23,78,120,.12), inset 0 1px 0 #FFFFFF;
-    display:flex;
-    align-items:stretch;
-    z-index:4;
+    top:calc(env(safe-area-inset-top, 0px) + 22px);
+    left:20px;width:26px;height:26px;
+    color:rgba(46,90,125,.70);z-index:6;
   }
-  .pill .seg{
-    flex:1 1 0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
-    font-weight:600;
-    font-size:14px;
-    line-height:1;
-    color:#2E5A7D;
-    white-space:nowrap;
-  }
-  .pill .seg + .seg{
-    box-shadow:inset -1px 0 0 rgba(52,92,124,.18);
-  }
+  .gear svg{display:block;width:100%;height:100%}
 
-
-  /* clock + next prayer block inside the arch */
   .content{
-    position:absolute;
-    left:0;
-    right:0;
-    top:calc(env(safe-area-inset-top, 0px) + 168px);
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    text-align:center;
-    z-index:3;
+    position:absolute;left:0;right:0;
+    top:calc(env(safe-area-inset-top, 0px) + 146px);
+    display:flex;flex-direction:column;align-items:center;text-align:center;z-index:3;
+  }
+  .divider{width:132px;height:12px;color:var(--line);margin-bottom:14px}
+  .divider svg{display:block;width:100%;height:100%}
+  .clock{
+    font-family:"Alexandria","Segoe UI",sans-serif;font-weight:600;
+    font-size:56px;line-height:1;color:var(--ink);letter-spacing:.01em;
   }
   .clock .mer{font-size:.58em;margin-right:.14em}
-  .clock{
-    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
-    font-weight:600;
-    font-size:56px;
-    line-height:1;
-    color:#17456A;
-    letter-spacing:.01em;
-  }
   .next{
-    margin-top:20px;
-    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
-    font-weight:600;
-    font-size:26px;
-    line-height:1.55;
-    color:#2E5A7D;
-    padding:0 26px;
+    margin-top:18px;
+    font-family:"Alexandria","Segoe UI",sans-serif;font-weight:600;
+    font-size:25px;line-height:1.55;color:var(--ink-2);padding:0 24px;
   }
   .verse{
-    margin-top:26px;
-    min-height:118px;
-    width:100%;
-    padding:0 26px;
-    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
-    font-weight:600;
-    font-size:30px;
-    line-height:1.7;
-    color:#17456A;
-    text-align:center;
-    overflow-wrap:break-word;
+    margin-top:24px;min-height:132px;width:100%;padding:0 22px;
+    font-family:"Amiri Quran",serif;font-weight:400;
+    font-size:29px;line-height:2;color:var(--ink);
+    text-align:center;overflow-wrap:break-word;
   }
+  .medallion{width:20px;height:20px;color:var(--line);margin-top:2px}
+  .medallion svg{display:block;width:100%;height:100%}
+
+  .pill{
+    position:fixed;left:60px;right:60px;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);
+    height:58px;border-radius:999px;background:#FFFFFF;
+    border:1px solid rgba(223,238,249,.95);
+    box-shadow:0 14px 30px rgba(23,78,120,.20), 0 4px 10px rgba(23,78,120,.12), inset 0 1px 0 #FFFFFF;
+    display:flex;align-items:stretch;z-index:4;
+  }
+  .pill .seg{
+    flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;padding:4px 0;
+    font-family:"Alexandria","Segoe UI",sans-serif;font-weight:600;
+    color:var(--ink-2);white-space:nowrap;
+  }
+  .pill .seg .ic{width:21px;height:21px;display:block;color:rgba(46,90,125,.78)}
+  .pill .seg .ic svg{display:block;width:100%;height:100%}
+  .pill .seg .lbl{font-size:10.5px;line-height:1;letter-spacing:-.01em}
+  .pill .seg + .seg{box-shadow:inset -1px 0 0 rgba(52,92,124,.16)}
 
   @media (prefers-reduced-motion: no-preference){
     .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
@@ -187,6 +170,23 @@
 </svg>
 <div class="vignette"></div>
 
+<div class="brand"><span class="ar">سكينة</span></div>
+
+<div class="gear" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="12" cy="12" r="3.4"/>
+    <circle cx="12" cy="12" r="7.2"/>
+    <line x1="12" y1="1.8" x2="12" y2="3.9"/>
+    <line x1="12" y1="20.1" x2="12" y2="22.2"/>
+    <line x1="1.8" y1="12" x2="3.9" y2="12"/>
+    <line x1="20.1" y1="12" x2="22.2" y2="12"/>
+    <line x1="4.8" y1="4.8" x2="6.3" y2="6.3"/>
+    <line x1="17.7" y1="17.7" x2="19.2" y2="19.2"/>
+    <line x1="19.2" y1="4.8" x2="17.7" y2="6.3"/>
+    <line x1="6.3" y1="17.7" x2="4.8" y2="19.2"/>
+  </svg>
+</div>
+
 <main class="arch" aria-label="إطار على شكل محراب">
   <svg class="arch-head" viewBox="0 0 358 275" aria-hidden="true" focusable="false">
     <defs>
@@ -197,17 +197,48 @@
     </defs>
     <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275Z" fill="url(#face)"/>
     <path d="M0 275A300 300 0 0 1 179 0A300 300 0 0 1 358 275" fill="none" stroke="#E4F0FA" stroke-width="1"/>
+    <path d="M9 275A291 291 0 0 1 179 10A291 291 0 0 1 349 275" fill="none" stroke="rgba(46,90,125,.26)" stroke-width="1"/>
   </svg>
-  <div class="arch-body"></div>
+  <div class="arch-body">
+    <span class="medal medal-l" aria-hidden="true">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 4.6 13.4 9 9 13.4 4.6 9Z"/><circle cx="9" cy="9" r="1.2"/></svg>
+    </span>
+    <span class="medal medal-r" aria-hidden="true">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 4.6 13.4 9 9 13.4 4.6 9Z"/><circle cx="9" cy="9" r="1.2"/></svg>
+    </span>
+  </div>
 </main>
-<div class="brand"><span class="ar">سكينة</span></div>
+
 <div class="content">
+  <div class="divider" aria-hidden="true">
+    <svg viewBox="0 0 132 12" fill="none" stroke="currentColor" stroke-width="1">
+      <path d="M2 6h50"/><path d="M80 6h50"/>
+      <path d="M66 2.2 69.8 6 66 9.8 62.2 6Z"/>
+      <circle cx="56.5" cy="6" r="1.1"/><circle cx="75.5" cy="6" r="1.1"/>
+    </svg>
+  </div>
   <div class="clock" id="clock"></div>
   <div class="next" id="next"></div>
   <div class="verse" id="verse"></div>
+  <div class="medallion" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1"><path d="M10 2.6 12.5 7.5 17.4 10 12.5 12.5 10 17.4 7.5 12.5 2.6 10 7.5 7.5Z"/><circle cx="10" cy="10" r="1.3"/></svg>
+  </div>
 </div>
-<div class="pill"><span class="seg">أذكار</span><span class="seg">مواقيت الصلاة</span><span class="seg">القرآن</span></div>
 
+<div class="pill">
+  <span class="seg">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 3.4h8.4l4.8 4.8v12.4H5.4z"/><path d="M13.8 3.4v4.8h4.8"/><text x="12" y="17.4" text-anchor="middle" font-family="Alexandria, sans-serif" font-size="8.6" font-weight="600" fill="currentColor" stroke="none">أ</text></svg></span>
+    <span class="lbl">أذكار</span>
+  </span>
+  <span class="seg">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 19.4h18.4"/><circle cx="7" cy="17.4" r="1.7"/><path d="M8.8 16.6c2.7-.6 5.2-2.7 6.3-5.6"/><path d="M15.1 11c1.2 2.6 1.6 5.6 1.3 8.4"/></svg></span>
+    <span class="lbl">مواقيت الصلاة</span>
+  </span>
+  <span class="seg">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 6.2c2.9-1.5 6-1.5 8.6 0v13.4c-2.6-1.5-5.7-1.5-8.6 0z"/><path d="M21.4 6.2c-2.9-1.5-6-1.5-8.6 0v13.4c2.6-1.5 5.7-1.5 8.6 0z"/></svg></span>
+    <span class="lbl">القرآن</span>
+  </span>
+</div>
 <script>
 (function(){
   var AR = '٠١٢٣٤٥٦٧٨٩';
@@ -255,28 +286,41 @@
     return new Date(d.getTime() + minutes*60000);
   }
   var VERSES = [
-    "ولا تيأسوا من روح الله",
-    "فان مع العسر يسرا",
-    "ان مع العسر يسرا",
-    "لا تحزن ان الله معنا",
-    "ولسوف يعطيك ربك ف ترضى",
-    "ما ودعك ربك و ما قلى",
-    "سيجعل الله بعد عسر يسرا",
-    "و هو على كل شيء قدير",
-    "الا بذكر الله تطمئن القلوب",
-    "فاذكروني اذكركم",
-    "ورحمتي وسعت كل شيء",
-    "ان ربي قريب مجيب",
-    "و هو ارحم الراحمين",
-    "و كان فضل الله عليك عظيما",
-    "لا يكلف الله نفسا الا وسعها",
-    "ان الله مع الصابرين",
-    "و من يتوكل على الله فهو حسبه",
-    "ان الله لا يضيع اجر المحسنين",
-    "و ان ليس للانسان الا ما سعى",
-    "فاذا عزمت فتوكل على الله",
-    "والله خير و ابقى"
+    "وَلَا تَا۟يْـَٔسُوا۟ مِن رَّوْحِ ٱللَّهِ",
+    "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+    "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا",
+    "لَا تَحْزَنْ إِنَّ ٱللَّهَ مَعَنَا",
+    "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ",
+    "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ",
+    "سَيَجْعَلُ ٱللَّهُ بَعْدَ عُسْرٍۢ يُسْرًۭا",
+    "وَهُوَ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌ",
+    "أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ",
+    "فَٱذْكُرُونِىٓ أَذْكُرْكُمْ",
+    "وَرَحْمَتِى وَسِعَتْ كُلَّ شَىْءٍۢ",
+    "إِنَّ رَبِّى قَرِيبٌۭ مُّجِيبٌۭ",
+    "وَهُوَ أَرْحَمُ ٱلرَّٰحِمِينَ",
+    "وَكَانَ فَضْلُ ٱللَّهِ عَلَيْكَ عَظِيمًۭا",
+    "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا",
+    "إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ",
+    "وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ",
+    "فَإِنَّ ٱللَّهَ لَا يُضِيعُ أَجْرَ ٱلْمُحْسِنِينَ",
+    "وَأَن لَّيْسَ لِلْإِنسَٰنِ إِلَّا مَا سَعَىٰ",
+    "فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى ٱللَّهِ",
+    "وَٱللَّهُ خَيْرٌۭ وَأَبْقَىٰٓ"
   ];
+  // one verse per hour, pseudo-random but fixed for that hour, never repeating the previous hour
+  function hashHour(h){
+    var x = (h ^ 0x9e3779b9) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 2246822507) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 3266489909) >>> 0;
+    return (x ^ (x >>> 16)) >>> 0;
+  }
+  function hourPick(h){
+    var i = hashHour(h) % VERSES.length;
+    if (i === (hashHour(h - 1) % VERSES.length)) i = (i + 1) % VERSES.length;
+    return i;
+  }
+
   var NAMES = {fajr:'الفجر', dhuhr:'الظهر', asr:'العصر', maghrib:'المغرب', isha:'العشاء'};
   var ORDER = ['fajr','dhuhr','asr','maghrib','isha'];
 
@@ -321,7 +365,8 @@
     clockEl.innerHTML = h + ':' + mm + ' <span class="mer">' + (now.getHours() < 12 ? 'ص' : 'م') + '</span>';
     var np = nextPrayer(loc.lat, loc.lon, now);
     if (np) nextEl.textContent = np.name + ' بعد ' + durText(np.when - now);
-    var v = VERSES[Math.floor(now.getTime()/3600000) % VERSES.length];
+    var hr = Math.floor(now.getTime()/3600000);
+    var v = VERSES[hourPick(hr)];
     if (verseEl.textContent !== v) verseEl.textContent = v;
   }
 
