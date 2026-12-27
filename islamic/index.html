@@ -25,18 +25,6 @@
     font-weight:700;font-style:normal;font-display:swap;
     unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
   }
-  @font-face{
-    font-family:"Manrope";
-    src:url("fonts/manrope-800-latin.woff2") format("woff2");
-    font-weight:800;font-style:normal;font-display:swap;
-    unicode-range:U+0000-00FF;
-  }
-  @font-face{
-    font-family:"Manrope";
-    src:url("fonts/manrope-latin.woff2") format("woff2");
-    font-weight:400;font-style:normal;font-display:swap;
-    unicode-range:U+0000-00FF;
-  }
 
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -97,17 +85,6 @@
     white-space:nowrap;
     text-shadow:0 0 10px rgba(240,248,255,.95), 0 0 3px rgba(240,248,255,.9);
   }
-  .brand .en{
-    position:absolute;
-    left:22px;
-    top:calc(env(safe-area-inset-top, 0px) + 50px);
-    font-family:"Manrope","Helvetica Neue",Arial,sans-serif;
-    font-weight:800;
-    font-size:28px;
-    line-height:1;
-    letter-spacing:-.07em;
-    text-shadow:0 0 10px rgba(240,248,255,.95), 0 0 3px rgba(240,248,255,.9);
-  }
 
   /* wide thin pill across the bottom edge */
   .pill{
@@ -155,7 +132,7 @@
   </svg>
   <div class="arch-body"></div>
 </main>
-<div class="brand"><span class="ar">سكينة</span><span class="en">sakina</span></div>
+<div class="brand"><span class="ar">سكينة</span></div>
 <div class="pill"></div>
 
 </body>
