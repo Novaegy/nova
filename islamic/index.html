@@ -14,6 +14,12 @@
     --sky:#E4F1FB;
   }
   @font-face{
+    font-family:"Plex Arabic";
+    src:url("fonts/plex-arabic-600.woff2") format("woff2");
+    font-weight:600;font-style:normal;font-display:swap;
+    unicode-range:U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face{
     font-family:"Noto Nastaliq Urdu";
     src:url("fonts/nastaliq-700-arabic.woff2") format("woff2");
     font-weight:700;font-style:normal;font-display:swap;
@@ -97,7 +103,24 @@
     background:#FFFFFF;
     border:1px solid rgba(223,238,249,.95);
     box-shadow:0 14px 30px rgba(23,78,120,.20), 0 4px 10px rgba(23,78,120,.12), inset 0 1px 0 #FFFFFF;
+    display:flex;
+    align-items:stretch;
     z-index:4;
+  }
+  .pill .seg{
+    flex:1 1 0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:14px;
+    line-height:1;
+    color:#2E5A7D;
+    white-space:nowrap;
+  }
+  .pill .seg + .seg{
+    box-shadow:inset -1px 0 0 rgba(52,92,124,.18);
   }
 
   @media (prefers-reduced-motion: no-preference){
@@ -133,7 +156,7 @@
   <div class="arch-body"></div>
 </main>
 <div class="brand"><span class="ar">سكينة</span></div>
-<div class="pill"></div>
+<div class="pill"><span class="seg">أذكار</span><span class="seg">مواقيت الصلاة</span><span class="seg">القرآن</span></div>
 
 </body>
 </html>
