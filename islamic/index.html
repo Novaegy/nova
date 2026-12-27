@@ -123,6 +123,42 @@
     box-shadow:inset -1px 0 0 rgba(52,92,124,.18);
   }
 
+
+  /* clock + next prayer block inside the arch */
+  .content{
+    position:absolute;
+    left:0;
+    right:0;
+    top:calc(env(safe-area-inset-top, 0px) + 168px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    z-index:3;
+  }
+  .clock .mer{font-size:.58em;margin-right:.14em}
+  .clock{
+    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:56px;
+    line-height:1;
+    color:#17456A;
+    letter-spacing:.01em;
+  }
+  .next{
+    margin-top:20px;
+    font-family:"Plex Arabic","Noto Naskh Arabic","Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:26px;
+    line-height:1.55;
+    color:#2E5A7D;
+    padding:0 26px;
+  }
+  .slot{
+    height:74px;
+    width:100%;
+  }
+
   @media (prefers-reduced-motion: no-preference){
     .arch{animation:rise .8s cubic-bezier(.22,.9,.3,1) both}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -156,7 +192,114 @@
   <div class="arch-body"></div>
 </main>
 <div class="brand"><span class="ar">سكينة</span></div>
+<div class="content">
+  <div class="clock" id="clock"></div>
+  <div class="next" id="next"></div>
+  <div class="slot" id="slot"></div>
+</div>
 <div class="pill"><span class="seg">أذكار</span><span class="seg">مواقيت الصلاة</span><span class="seg">القرآن</span></div>
 
+<script>
+(function(){
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function arNum(n){ return String(n).replace(/\d/g, function(d){ return AR[+d]; }); }
+  var RAD = Math.PI/180;
+
+  function sunPos(d){
+    var start = Date.UTC(d.getFullYear(), 0, 0);
+    var doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - start) / 86400000);
+    var g = 2*Math.PI/365 * (doy - 1 + 0.5);
+    var eqtime = 229.18*(0.000075 + 0.001868*Math.cos(g) - 0.032077*Math.sin(g)
+                - 0.014615*Math.cos(2*g) - 0.040849*Math.sin(2*g));
+    var decl = 0.006918 - 0.399912*Math.cos(g) + 0.070257*Math.sin(g)
+             - 0.006758*Math.cos(2*g) + 0.000907*Math.sin(2*g)
+             - 0.002697*Math.cos(3*g) + 0.00148*Math.sin(3*g);
+    return {eqtime: eqtime, decl: decl};
+  }
+  function hourAngle(angle, lat, decl){
+    var cosH = (Math.sin(angle*RAD) - Math.sin(lat*RAD)*Math.sin(decl)) /
+               (Math.cos(lat*RAD)*Math.cos(decl));
+    if (cosH > 1 || cosH < -1) return null;
+    return Math.acos(cosH)/RAD;
+  }
+  // Egyptian General Authority of Survey: Fajr 19.5, Isha 17.5, Asr standard (Shafi'i)
+  function timesFor(lat, lon, date){
+    var sp = sunPos(date), decl = sp.decl;
+    var tz = -date.getTimezoneOffset();
+    var noon = 720 - 4*lon - sp.eqtime + tz;
+    var haSun  = hourAngle(-0.833, lat, decl);
+    var haFajr = hourAngle(-19.5, lat, decl);
+    var haIsha = hourAngle(-17.5, lat, decl);
+    var altAsr = Math.atan(1/(1 + Math.tan(Math.abs(lat*RAD - decl))))/RAD;
+    var haAsr  = hourAngle(altAsr, lat, decl);
+    if (haSun === null || haFajr === null || haIsha === null || haAsr === null) return null;
+    return {
+      fajr: noon - haFajr*4,
+      dhuhr: noon,
+      asr: noon + haAsr*4,
+      maghrib: noon + haSun*4,
+      isha: noon + haIsha*4
+    };
+  }
+  function at(date, minutes){
+    var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return new Date(d.getTime() + minutes*60000);
+  }
+  var NAMES = {fajr:'الفجر', dhuhr:'الظهر', asr:'العصر', maghrib:'المغرب', isha:'العشاء'};
+  var ORDER = ['fajr','dhuhr','asr','maghrib','isha'];
+
+  function nextPrayer(lat, lon, now){
+    var today = timesFor(lat, lon, now);
+    if (!today) return null;
+    for (var i=0;i<ORDER.length;i++){
+      var k = ORDER[i], t = at(now, today[k]);
+      if (t > now) return {name: NAMES[k], when: t};
+    }
+    var tomorrow = new Date(now.getTime() + 86400000);
+    var tt = timesFor(lat, lon, tomorrow);
+    if (!tt) return null;
+    return {name: NAMES.fajr, when: at(tomorrow, tt.fajr)};
+  }
+
+  function durText(ms){
+    var total = Math.floor(ms/60000);
+    var h = Math.floor(total/60), m = total%60;
+    var parts = [];
+    if (h === 1) parts.push('ساعة');
+    else if (h === 2) parts.push('ساعتين');
+    else if (h >= 3 && h <= 10) parts.push(arNum(h) + ' ساعات');
+    else if (h > 10) parts.push(arNum(h) + ' ساعة');
+    if (m === 1) parts.push('دقيقة');
+    else if (m === 2) parts.push('دقيقتين');
+    else if (m >= 3 && m <= 10) parts.push(arNum(m) + ' دقائق');
+    else if (m > 10) parts.push(arNum(m) + ' دقيقة');
+    if (!parts.length) return 'أقل من دقيقة';
+    return parts.join(' و');
+  }
+
+  var clockEl = document.getElementById('clock');
+  var nextEl  = document.getElementById('next');
+  var loc = {lat: 31.0409, lon: 31.3785}; // Mansoura, Egypt
+
+  function tick(){
+    var now = new Date();
+    var h = now.getHours() % 12; if (h === 0) h = 12;
+    var mm = String(now.getMinutes()).padStart(2,'0');
+    clockEl.innerHTML = h + ':' + mm + ' <span class="mer">' + (now.getHours() < 12 ? 'ص' : 'م') + '</span>';
+    var np = nextPrayer(loc.lat, loc.lon, now);
+    if (np) nextEl.textContent = np.name + ' بعد ' + durText(np.when - now);
+  }
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function(pos){
+      loc = {lat: pos.coords.latitude, lon: pos.coords.longitude};
+      tick();
+    }, function(){}, {timeout: 6000, maximumAge: 600000});
+  }
+
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
 </body>
 </html>
