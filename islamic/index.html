@@ -172,7 +172,7 @@
       radial-gradient(130% 62% at 50% -6%, #F2FAFF 0%, rgba(242,250,255,0) 62%),
       linear-gradient(180deg, #E4F1FB 0%, #D3E7F7 55%, #C4DDF0 100%);}
   .blank-page.open{display:flex;align-items:center;justify-content:center}
-  .rug{width:min(76vw, 62vh, 330px);height:auto;display:block;
+  .rug{width:min(84vw, 64vh, 340px);height:auto;display:block;
     filter:drop-shadow(0 16px 30px rgba(23,78,120,.20))}
   @media (prefers-reduced-motion: no-preference){
     .blank-page.open .rug{animation:rugIn .45s cubic-bezier(.22,.9,.3,1) both}
@@ -281,54 +281,52 @@
 </svg>
   <div class="vignette"></div>
 <div class="rug-wrap">
-  <svg class="rug" viewBox="0 0 320 320" role="img" aria-label="سجادة صلاة مربعة">
+  <svg class="rug" viewBox="0 0 320 332" role="img" aria-label="سجادة صلاة مربعة">
     <defs>
-      <pattern id="rugBand" width="22" height="22" patternUnits="userSpaceOnUse">
-        <path d="M11 3 L19 11 L11 19 L3 11 Z" fill="none" stroke="#8FBBD9" stroke-width="1.2" opacity=".9"/>
-        <path d="M11 7.4 L14.6 11 L11 14.6 L7.4 11 Z" fill="#DCEBF7"/>
+      <pattern id="rugBandStar" width="30" height="30" patternUnits="userSpaceOnUse">
+        <path d="M15 1.8 L18.8 11.2 L28.2 15 L18.8 18.8 L15 28.2 L11.2 18.8 L1.8 15 L11.2 11.2 Z"
+              fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="15" cy="15" r="1.9" fill="#FFFFFF"/>
       </pattern>
-      <pattern id="rugField" width="28" height="28" patternUnits="userSpaceOnUse">
-        <path d="M14 4.6 L23.4 14 L14 23.4 L4.6 14 Z" fill="none" stroke="#CFE4F4" stroke-width="1"/>
-        <circle cx="14" cy="14" r="1.5" fill="#DCEBF7"/>
+      <pattern id="rugFieldLattice" width="26" height="26" patternUnits="userSpaceOnUse">
+        <path d="M13 3 L23 13 L13 23 L3 13 Z" fill="none" stroke="#CFE4F4" stroke-width="1.1"/>
+        <circle cx="13" cy="13" r="1.1" fill="#DCEBF7"/>
       </pattern>
-      <linearGradient id="rugBody" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FFFFFF"/>
-        <stop offset="1" stop-color="#F7FBFF"/>
-      </linearGradient>
-      <linearGradient id="rugNiche" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FFFFFF"/>
-        <stop offset="1" stop-color="#F2F9FF"/>
-      </linearGradient>
     </defs>
 
     <g stroke="#C6DFF1" stroke-width="2" stroke-linecap="round">
-      <path d="M34 22 V14 M46 22 V14 M58 22 V14 M70 22 V14 M82 22 V14 M94 22 V14 M106 22 V14 M118 22 V14 M130 22 V14 M142 22 V14 M154 22 V14 M166 22 V14 M178 22 V14 M190 22 V14 M202 22 V14 M214 22 V14 M226 22 V14 M238 22 V14 M250 22 V14 M262 22 V14 M274 22 V14 M286 22 V14"/>
-      <path d="M34 298 V306 M46 298 V306 M58 298 V306 M70 298 V306 M82 298 V306 M94 298 V306 M106 298 V306 M118 298 V306 M130 298 V306 M142 298 V306 M154 298 V306 M166 298 V306 M178 298 V306 M190 298 V306 M202 298 V306 M214 298 V306 M226 298 V306 M238 298 V306 M250 298 V306 M262 298 V306 M274 298 V306 M286 298 V306"/>
+      <path d="M30 12 V21 M43 12 V21 M56 12 V21 M69 12 V21 M82 12 V21 M95 12 V21 M108 12 V21 M121 12 V21 M134 12 V21 M147 12 V21 M160 12 V21 M173 12 V21 M186 12 V21 M199 12 V21 M212 12 V21 M225 12 V21 M238 12 V21 M251 12 V21 M264 12 V21 M277 12 V21 M290 12 V21"/>
+      <path d="M30 311 V320 M43 311 V320 M56 311 V320 M69 311 V320 M82 311 V320 M95 311 V320 M108 311 V320 M121 311 V320 M134 311 V320 M147 311 V320 M160 311 V320 M173 311 V320 M186 311 V320 M199 311 V320 M212 311 V320 M225 311 V320 M238 311 V320 M251 311 V320 M264 311 V320 M277 311 V320 M290 311 V320"/>
     </g>
 
-    <rect x="16" y="24" width="288" height="272" rx="4" fill="url(#rugBody)" stroke="#E1EFF9" stroke-width="1.5"/>
+    <rect x="16" y="22" width="288" height="288" rx="3" fill="#FFFFFF" stroke="#E1EFF9" stroke-width="1.5"/>
 
-    <rect x="24" y="32" width="272" height="256" fill="url(#rugBand)" opacity=".5"/>
-    <rect x="24" y="32" width="272" height="256" fill="none" stroke="#8FBBD9" stroke-width="1" opacity=".55"/>
-    <rect x="50" y="58" width="220" height="204" fill="#FFFFFF" stroke="#8FBBD9" stroke-width="1.1"/>
-    <rect x="56" y="64" width="208" height="192" fill="url(#rugField)" opacity=".85"/>
+    <rect x="26" y="32" width="268" height="268" fill="#DCEBF7"/>
+    <rect x="26" y="32" width="268" height="268" fill="url(#rugBandStar)"/>
+    <rect x="26" y="32" width="268" height="268" fill="none" stroke="#8FBBD9" stroke-width="1.2"/>
+    <rect x="44" y="50" width="232" height="232" fill="none" stroke="#8FBBD9" stroke-width="1"/>
 
-    <rect x="66" y="74" width="188" height="172" fill="url(#rugNiche)" stroke="#A9CDE6" stroke-width="1"/>
+    <rect x="46" y="52" width="228" height="228" fill="#FFFFFF"/>
+    <rect x="46" y="52" width="228" height="228" fill="url(#rugFieldLattice)" opacity=".8"/>
 
-    <path d="M86 246 V152 Q86 108 160 86 Q234 108 234 152 V246"
-          fill="none" stroke="#8FBBD9" stroke-width="2.4" stroke-linejoin="round"/>
-    <path d="M98 246 V158 Q98 122 160 102 Q222 122 222 158 V246"
-          fill="none" stroke="rgba(46,90,125,.45)" stroke-width="1.3"/>
-    <path d="M160 102 V118" stroke="rgba(46,90,125,.45)" stroke-width="1.2"/>
-    <path d="M160 118 c7 4 10 10 10 15 0 7-4.5 12-10 12 s-10-5-10-12 c0-5 3-11 10-15z"
-          fill="#DCEBF7" stroke="#8FBBD9" stroke-width="1.2"/>
-    <circle cx="160" cy="136" r="2.2" fill="#8FBBD9"/>
-    <path d="M86 246 H234" stroke="#8FBBD9" stroke-width="1.6"/>
-    <path d="M86 252 H234" stroke="rgba(46,90,125,.30)" stroke-width="1"/>
-    <path d="M104 240 H216" stroke="rgba(46,90,125,.22)" stroke-width="1"/>
+    <path d="M60 66 L64 70 L60 74 L56 70 Z" fill="#CFE4F4"/>
+    <path d="M260 66 L264 70 L260 74 L256 70 Z" fill="#CFE4F4"/>
+
+    <path d="M78 258 V150 Q78 102 160 76 Q242 102 242 150 V258 Z"
+          fill="#EAF5FD" stroke="#8FBBD9" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M90 258 V156 Q90 116 160 92 Q230 116 230 156 V258"
+          fill="none" stroke="rgba(46,90,125,.32)" stroke-width="1.2"/>
+    <path d="M160 92 V110" stroke="rgba(46,90,125,.35)" stroke-width="1.2"/>
+    <path d="M160 110 c8 4 12 11 12 17 0 8-5 13-12 13 s-12-5-12-13 c0-6 4-13 12-17 z"
+          fill="#FFFFFF" stroke="#8FBBD9" stroke-width="1.3" stroke-linejoin="round"/>
+    <circle cx="160" cy="131" r="2.1" fill="#8FBBD9"/>
+
+    <path d="M78 258 H242" stroke="#8FBBD9" stroke-width="1.8"/>
+    <path d="M96 249 H224" stroke="rgba(46,90,125,.20)" stroke-width="1"/>
+    <path d="M78 266 H242" stroke="rgba(46,90,125,.28)" stroke-width="1"/>
   </svg>
 </div>
-  <button class="blank-back" id="blankBack" type="button" aria-label="رجوع">
+<button class="blank-back" id="blankBack" type="button" aria-label="رجوع">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.2 7.7 12l6.8 6.8"/></svg>
   </button>
 </div>
