@@ -4509,8 +4509,6 @@ html[data-motion="off"] *::after{
   /* الرد بقى بييجي من سيرفرنا (Cloudflare Worker) والمفتاح محفوظ هناك، مش في الصفحة */
   var API   = "https://nova-proxy.malek-nova.workers.dev/chat";
   var SEARCH_API = "https://nova-proxy.malek-nova.workers.dev/search";
-  var SEARCH_FREE = "https://freeserp.ai/api.php";
-  var SEARCH_SPARE = "https://search.scaff.dev/api/search";
 
   /* قواعد نوفا — ملف واحد مضغوط من عشر ملفات: أمان، حلقات، دقة، ذاكرة، أخطاء، حدود، نبرة، سرعة، تصعيد، بحث */
   var RULES = `قواعدك في كل رد:
@@ -5001,7 +4999,12 @@ html[data-motion="off"] *::after{
   }
 
   /* ---------- البحث ---------- */
-  /* الترتيب: Worker بتاعنا (أحسن نتيجة) → FreeSerp (مجاني من غير مفتاح) → Scaff (احتياطي). */
+  /* الترتيب: Worker بتاعنا (جوجل) → محرك تجميع مجاني من غير مفتاح → احتياطي تاني. */
+  var SEARCH_FREE  = "https://searxng.world/search";
+  var SEARCH_SPARE = "https://search.scaff.dev/api/search";
+
+  function isArabic(q) { return /[\u0600-\u06FF]/.test(String(q || "")); }
+
   function getJSON(url, ms) {
     var ctl = (typeof AbortController === "function") ? new AbortController() : null;
     var timer = null;
@@ -5024,7 +5027,7 @@ html[data-motion="off"] *::after{
       list.push({
         title: String(r.title || "").trim(),
         link: link,
-        snippet: String(r.snippet || r.description || "").trim()
+        snippet: String(r.snippet || r.content || r.description || "").trim()
       });
     }
     return list;
@@ -5033,10 +5036,11 @@ html[data-motion="off"] *::after{
   function searchWeb(q) {
     if (!SKEY()) { return Promise.reject(new Error("no search route")); }
     var qq = encodeURIComponent(q);
+    var lang = isArabic(q) ? "ar" : "en";
 
     function viaWorker() {
       return postJSON(SEARCH_API, { "Content-Type": "application/json" }, {
-        q: q, gl: "eg", hl: "ar", num: 8
+        q: q, gl: "eg", hl: lang, num: 8
       }, 15000).then(function (res) {
         var data = null;
         try { data = JSON.parse(res.body); } catch (e) { data = null; }
@@ -5050,27 +5054,27 @@ html[data-motion="off"] *::after{
       });
     }
 
-    function viaFreeSerp() {
-      return getJSON(SEARCH_FREE + "?index=web&size=8&q=" + qq, 12000).then(function (res) {
+    function viaFree() {
+      return getJSON(SEARCH_FREE + "?format=json&language=" + lang + "&q=" + qq, 14000).then(function (res) {
         var data = null;
         try { data = JSON.parse(res.body); } catch (e) { data = null; }
         var list = packResults((data && data.results) || []);
-        if (!res.ok || !list.length) { throw new Error("freeserp " + res.status); }
+        if (!res.ok || !list.length) { throw new Error("free search " + res.status); }
         return { query: q, list: list, quick: "" };
       });
     }
 
     function viaSpare() {
-      return getJSON(SEARCH_SPARE + "?q=" + qq, 12000).then(function (res) {
+      return getJSON(SEARCH_SPARE + "?num=10&lang=" + lang + "&q=" + qq, 14000).then(function (res) {
         var data = null;
         try { data = JSON.parse(res.body); } catch (e) { data = null; }
         var list = packResults((data && data.results) || []);
-        if (!res.ok || !list.length) { throw new Error("spare " + res.status); }
+        if (!res.ok || !list.length) { throw new Error("spare search " + res.status); }
         return { query: q, list: list, quick: "" };
       });
     }
 
-    return viaWorker().catch(viaFreeSerp).catch(viaSpare);
+    return viaWorker().catch(viaFree).catch(viaSpare);
   }
 
   /* ---------- بناء الرسايل ---------- */
