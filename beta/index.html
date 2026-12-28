@@ -4503,12 +4503,14 @@ html[data-motion="off"] *::after{
 (function () {
   "use strict";
 
-  /* No API credentials are stored in the client. Search remains disabled without a server route. */
-  function SKEY() { return ""; }
+  /* مفيش أي مفتاح في الصفحة: البحث بيمشي على Worker بتاعنا، ولو مش موجود بيدوّر على محرك مجاني من غير مفتاح. */
+  function SKEY() { return "search"; }
   var MODEL = "openai/gpt-oss-120b";
   /* الرد بقى بييجي من سيرفرنا (Cloudflare Worker) والمفتاح محفوظ هناك، مش في الصفحة */
   var API   = "https://nova-proxy.malek-nova.workers.dev/chat";
-  var SEARCH_API = "https://google.serper.dev/search";
+  var SEARCH_API = "https://nova-proxy.malek-nova.workers.dev/search";
+  var SEARCH_FREE = "https://freeserp.ai/api.php";
+  var SEARCH_SPARE = "https://search.scaff.dev/api/search";
 
   /* قواعد نوفا — ملف واحد مضغوط من عشر ملفات: أمان، حلقات، دقة، ذاكرة، أخطاء، حدود، نبرة، سرعة، تصعيد، بحث */
   var RULES = `قواعدك في كل رد:
@@ -4998,43 +5000,77 @@ html[data-motion="off"] *::after{
     });
   }
 
-  /* ---------- البحث (Serper) ---------- */
-  function searchWeb(q) {
-    if (!SKEY()) { return Promise.reject(new Error("no search key")); }
-    return postJSON(SEARCH_API, {
-      "Content-Type": "application/json",
-      "X-API-KEY": SKEY()
-    }, {
-      q: q,
-      gl: "eg",
-      hl: "ar",
-      num: 6
-    }, 12000).then(function (res) {
-      var data = null;
-      try { data = JSON.parse(res.body); } catch (e) { data = null; }
-      if (!res.ok || !data) { throw new Error("search " + res.status); }
-
-      var list = [];
-      var organic = Array.isArray(data.organic) ? data.organic : [];
-      for (var i = 0; i < organic.length && list.length < 5; i++) {
-        var r = organic[i] || {};
-        var link = String(r.link || "");
-        if (!/^https?:\/\//i.test(link)) { continue; }
-        list.push({
-          title: String(r.title || "").trim(),
-          link: link,
-          snippet: String(r.snippet || "").trim()
-        });
-      }
-
-      var quick = "";
-      var box = data.answerBox || null;
-      var kg = data.knowledgeGraph || null;
-      if (box && (box.answer || box.snippet)) { quick = String(box.answer || box.snippet); }
-      else if (kg && kg.description) { quick = String(kg.description); }
-
-      return { query: q, list: list, quick: quick };
+  /* ---------- البحث ---------- */
+  /* الترتيب: Worker بتاعنا (أحسن نتيجة) → FreeSerp (مجاني من غير مفتاح) → Scaff (احتياطي). */
+  function getJSON(url, ms) {
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = null;
+    if (ctl && ms) { timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms); }
+    return fetch(url, { method: "GET", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      if (timer) { clearTimeout(timer); }
+      return r.text().then(function (t) { return { ok: r.ok, status: r.status, body: t }; });
+    }, function (e) {
+      if (timer) { clearTimeout(timer); }
+      throw e;
     });
+  }
+
+  function packResults(raw) {
+    var list = [];
+    for (var i = 0; i < raw.length && list.length < 6; i++) {
+      var r = raw[i] || {};
+      var link = String(r.link || r.url || "");
+      if (!/^https?:\/\//i.test(link)) { continue; }
+      list.push({
+        title: String(r.title || "").trim(),
+        link: link,
+        snippet: String(r.snippet || r.description || "").trim()
+      });
+    }
+    return list;
+  }
+
+  function searchWeb(q) {
+    if (!SKEY()) { return Promise.reject(new Error("no search route")); }
+    var qq = encodeURIComponent(q);
+
+    function viaWorker() {
+      return postJSON(SEARCH_API, { "Content-Type": "application/json" }, {
+        q: q, gl: "eg", hl: "ar", num: 8
+      }, 15000).then(function (res) {
+        var data = null;
+        try { data = JSON.parse(res.body); } catch (e) { data = null; }
+        if (!res.ok || !data) { throw new Error("worker search " + res.status); }
+        var list = packResults(Array.isArray(data.organic) ? data.organic : []);
+        if (!list.length) { throw new Error("worker search empty"); }
+        var quick = "";
+        var box = data.answerBox || null;
+        if (box && (box.answer || box.snippet)) { quick = String(box.answer || box.snippet); }
+        return { query: q, list: list, quick: quick };
+      });
+    }
+
+    function viaFreeSerp() {
+      return getJSON(SEARCH_FREE + "?index=web&size=8&q=" + qq, 12000).then(function (res) {
+        var data = null;
+        try { data = JSON.parse(res.body); } catch (e) { data = null; }
+        var list = packResults((data && data.results) || []);
+        if (!res.ok || !list.length) { throw new Error("freeserp " + res.status); }
+        return { query: q, list: list, quick: "" };
+      });
+    }
+
+    function viaSpare() {
+      return getJSON(SEARCH_SPARE + "?q=" + qq, 12000).then(function (res) {
+        var data = null;
+        try { data = JSON.parse(res.body); } catch (e) { data = null; }
+        var list = packResults((data && data.results) || []);
+        if (!res.ok || !list.length) { throw new Error("spare " + res.status); }
+        return { query: q, list: list, quick: "" };
+      });
+    }
+
+    return viaWorker().catch(viaFreeSerp).catch(viaSpare);
   }
 
   /* ---------- بناء الرسايل ---------- */
