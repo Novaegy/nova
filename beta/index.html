@@ -5019,18 +5019,21 @@ html[data-motion="off"] *::after{
   }
 
   function packResults(raw) {
-    var list = [];
-    for (var i = 0; i < raw.length && list.length < 6; i++) {
-      var r = raw[i] || {};
-      var link = String(r.link || r.url || "");
+    var all = [], i, r, link, snip;
+    for (i = 0; i < raw.length; i++) {
+      r = raw[i] || {};
+      link = String(r.link || r.url || "");
       if (!/^https?:\/\//i.test(link)) { continue; }
-      list.push({
-        title: String(r.title || "").trim(),
-        link: link,
-        snippet: String(r.snippet || r.content || r.description || "").trim()
-      });
+      snip = String(r.snippet || r.content || r.description || "").trim();
+      all.push({ title: String(r.title || "").trim(), link: link, snippet: snip });
     }
-    return list;
+    /* اللي فيه كلام حقيقي وبعيد عن ويكي/سوشيال الأول، عشان الموديل يلاقي مادة يرد منها */
+    var strong = [], weak = [];
+    for (i = 0; i < all.length; i++) {
+      var noisy = /(^|\.)(wikipedia\.org|youtube\.com|tiktok\.com|facebook\.com|twitter\.com|x\.com)$/i.test(hostName(all[i].link));
+      if (!noisy && all[i].snippet.length >= 50) { strong.push(all[i]); } else { weak.push(all[i]); }
+    }
+    return strong.concat(weak).slice(0, 8);
   }
 
   function searchWeb(q) {
